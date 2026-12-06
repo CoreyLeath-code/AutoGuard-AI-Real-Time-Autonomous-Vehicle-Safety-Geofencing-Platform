@@ -20,7 +20,7 @@ def test_tracing_disabled(monkeypatch):
 
 
 @pytest.fixture
-def exporter(monkeypatch):
+def traced_client(monkeypatch):
     pytest.importorskip("opentelemetry.sdk.trace")
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
@@ -31,14 +31,16 @@ def exporter(monkeypatch):
     provider = TracerProvider()
     result = InMemorySpanExporter()
     provider.add_span_processor(SimpleSpanProcessor(result))
-    monkeypatch.setattr(app.state, "tracer_provider", provider)
-    yield result
-    provider.shutdown()
+    monkeypatch.setattr("services.api.main.create_provider", lambda: provider)
+    monkeypatch.setattr(app.state, "accepting_traffic", True, raising=False)
+    with TestClient(app) as client:
+        yield client, result
+    assert app.state.tracer_provider is None
 
 
-def test_parent_child_log_correlation(exporter, telemetry_payload, caplog):
+def test_parent_child_log_correlation(traced_client, telemetry_payload, caplog):
     caplog.set_level(logging.INFO, logger="autoguard.api")
-    client = TestClient(app)
+    client, exporter = traced_client
     result = client.post("/predict", json=telemetry_payload, headers=HEADERS)
     assert result.status_code == 200
     assert client.get("/metrics").status_code == 200
@@ -62,12 +64,15 @@ def test_parent_child_log_correlation(exporter, telemetry_payload, caplog):
     assert "vehicle_id" not in str(server.attributes)
 
 
-def test_error_span_without_exception_payload(exporter, telemetry_payload, monkeypatch):
+def test_error_span_without_exception_payload(
+    traced_client, telemetry_payload, monkeypatch
+):
     def fail(*args):
         raise RuntimeError("private telemetry marker")
 
     monkeypatch.setattr("services.api.main.check_geofence", fail)
-    result = TestClient(app).post("/predict", json=telemetry_payload, headers=HEADERS)
+    client, exporter = traced_client
+    result = client.post("/predict", json=telemetry_payload, headers=HEADERS)
     assert result.status_code == 502
     assert "private telemetry marker" not in result.text
     spans = exporter.get_finished_spans()

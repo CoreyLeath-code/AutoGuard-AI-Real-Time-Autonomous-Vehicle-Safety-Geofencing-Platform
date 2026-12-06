@@ -136,12 +136,15 @@ async def predict(body: TelemetryRequest, request: Request):
     """
     start_time = time.perf_counter()
     request_counter.inc()
-    with computation_span(request.app.state.tracer_provider) as span:
+    provider = getattr(request.app.state, "tracer_provider", None)
+    with computation_span(provider) as span:
         try:
             geofence_valid = await asyncio.to_thread(check_geofence, body.lat, body.lon)
         except Exception as exc:
             finish_span(span, 502)
-            raise HTTPException(status_code=502, detail="Geofence check failed") from exc
+            raise HTTPException(
+                status_code=502, detail="Geofence check failed"
+            ) from exc
     latency_s = time.perf_counter() - start_time
     INFERENCE_LATENCY.observe(latency_s)
     latency_ms = round(latency_s * 1000, 3)

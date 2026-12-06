@@ -29,7 +29,9 @@ def request_span(provider: Any, headers: Any, route: str):
         yield None
         return
     from opentelemetry.trace import SpanKind
-    from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+    from opentelemetry.trace.propagation.tracecontext import (
+        TraceContextTextMapPropagator,
+    )
 
     parent = TraceContextTextMapPropagator().extract(headers)
     tracer = provider.get_tracer("autoguard.api")

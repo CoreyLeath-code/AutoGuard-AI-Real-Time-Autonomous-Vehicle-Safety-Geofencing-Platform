@@ -7,7 +7,8 @@ import pytest
 import requests
 
 pytestmark = pytest.mark.skipif(
-    os.getenv("AUTOGUARD_STACK_TEST") != "1", reason="Local monitoring stack not requested"
+    os.getenv("AUTOGUARD_STACK_TEST") != "1",
+    reason="Local monitoring stack not requested",
 )
 TRACE_ID = "0123456789abcdef0123456789abcdef"
 
