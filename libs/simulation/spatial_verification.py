@@ -45,10 +45,9 @@ def destination(origin: Point, east_m: float, north_m: float) -> Point:
     phi, lam = map(math.radians, origin)
     angle = math.hypot(east_m, north_m) / EARTH_RADIUS_M
     bearing = math.atan2(east_m, north_m)
-    sin_phi = (
-        math.sin(phi) * math.cos(angle)
-        + math.cos(phi) * math.sin(angle) * math.cos(bearing)
-    )
+    sin_phi = math.sin(phi) * math.cos(angle) + math.cos(phi) * math.sin(
+        angle
+    ) * math.cos(bearing)
     lat = math.asin(max(-1.0, min(1.0, sin_phi)))
     lon = lam + math.atan2(
         math.sin(bearing) * math.sin(angle) * math.cos(phi),
