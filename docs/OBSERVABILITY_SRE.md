@@ -36,8 +36,8 @@ Run the API as described in the README. The provided Prometheus config
 expects an API reachable as api:8000; change the target for a local host.
 Import the dashboard into Grafana and select the Prometheus data source.
 The dedicated workflow checks the config and alert scenarios with promtool
-and tests actual API metric emission. Live Prometheus/Grafana deployment
-and notification delivery are not verified by these tests.
+and tests actual API metric emission. The separate Phase 6B workflow exercises the local Prometheus/Grafana stack;
+notification delivery and live production monitoring remain unverified.
 
 For high errors inspect status-class rates, application logs and recent
 changes. For high latency compare successful request counts, histogram

@@ -24,18 +24,18 @@ AutoGuard-AI is a Python prototype containing a radius-geofence implementation, 
 | API | FastAPI request validation, health/readiness endpoints, Prometheus metrics | Vehicle integration, safety authorization, or availability SLO |
 | API geofence adapter | Deterministic local radius check using configured coordinates | Vehicle safety, polygon containment, or GPS uncertainty handling |
 | Supervisor | Mock demonstration rules | Collision avoidance, braking, or hardware control |
-| Benchmarks | Reproducible microbenchmark fixtures for geometry/serialization | Vehicle, network, or end-to-end timing claims |
+| Benchmarks | Geometry microbenchmarks and local protected HTTP load tests | Cloud capacity, vehicle timing or production SLOs |
 
 The formal radius predicate is `inside(point, centre, radius) = distance(point, centre) <= radius`, where `distance` is Haversine great-circle distance using an Earth-radius constant of 6,371,000 metres. See [the implementation](libs/geofence/google_maps_geofence.py), [geometry tests](tests/test_geofence_unit.py), and [mathematical foundations](docs/MATHEMATICAL_FOUNDATIONS.md).
 
 ## Quickstart
 
-Clone a tagged release for a repeatable starting point, then create an isolated environment:
+Clone the repository and check out the reviewed source for the roadmap experiments. Older tags may not include these features; use the exact commit recorded in each evidence report for historical reproduction:
 
 ```bash
 git clone https://github.com/CoreyLeath-code/AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform.git
 cd AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform
-git checkout v0.1.0
+git checkout main
 python3.11 -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
@@ -99,6 +99,10 @@ See [HTTP performance](docs/HTTP_PERFORMANCE.md) for concurrent protected API lo
 
 See [resilience experiments](docs/RESILIENCE.md) for controlled broker interruption, persistent replay and duplicate-event prevention, protected API crash/restart under concurrent traffic, measured recovery intervals and CI evidence. These are isolated single-instance experiments, not production high-availability or safety guarantees.
 
+## Engineering ownership and verified evidence
+
+The [engineering evidence register](docs/ENGINEERING_EVIDENCE.md) links commit-specific CI results, measured HTTP and recovery results, roadmap boundaries and remaining promotion risks. See the [system architecture](docs/architecture.md), [decision records](docs/DECISIONS.md) and [operational runbooks](docs/OPERATIONS.md) for maintenance, rollback, incident response and cost planning. This is a research portfolio, not an operating vehicle safety service.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.
@@ -158,13 +162,13 @@ See [docs/architecture.md](docs/architecture.md) for component-level detail. Inf
 
 Copy `.env.example` and set only the values needed for local development. Never commit `.env`, API keys, kubeconfigs, private certificates, or generated datasets. The current API reads geofence centre/radius, logging, and optional service endpoints from environment variables; see [services/api/config.py](services/api/config.py).
 
-The project has no committed dataset, model card, privacy assessment, retention policy, or vehicle-data authorization. Treat telemetry as potentially sensitive and keep it out of issue text, logs, and public artifacts.
+The project includes synthetic model cards, not validated real-world datasets. A formal privacy assessment, production retention policy and vehicle-data authorization remain absent. Treat telemetry as potentially sensitive and keep it out of issue text, logs, and public artifacts.
 
 ## Safety and intended use
 
 Permitted use is local development, code review, experimentation, and simulation/research with appropriate controls. Excluded use includes vehicle control, braking decisions, claims of real-time operation, safety certification, and claims of geofence/perception quality without independent evidence.
 
-Known limitations include GPS uncertainty, spherical-radius-only geometry, no offline geospatial oracle, no fault-injection campaign, no hazard analysis, no safety case, and no independent verification. The detailed assessment is in [docs/ACADEMIC_AUDIT.md](docs/ACADEMIC_AUDIT.md).
+Known limitations include spherical-radius-only HTTP geometry, no integrated GPS uncertainty handling, no real-world geospatial oracle, no vehicle hazard analysis, no safety case, and no independent safety verification. Offline synthetic scenario and service fault-injection experiments are not vehicle safety evidence. The detailed assessment is in [docs/ACADEMIC_AUDIT.md](docs/ACADEMIC_AUDIT.md).
 
 ## Development and contribution
 

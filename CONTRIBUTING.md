@@ -36,7 +36,7 @@ See [`docs/development.md`](docs/development.md) for the full guide.
 
 1. Open PRs against the `main` branch.
 2. Include a clear description of **what** changed and **why**.
-3. Ensure CI passes (`pytest`, coverage, Trivy scan).
+3. Verify every applicable registered PR workflow and the current HEAD, including core quality/test gates and dedicated integration, performance and recovery workflows. Missing expected checks are blockers, not successes. See the [evidence register](docs/ENGINEERING_EVIDENCE.md) and [operational runbooks](docs/OPERATIONS.md).
 4. Request a review from at least one maintainer.
 
 ## Code style
