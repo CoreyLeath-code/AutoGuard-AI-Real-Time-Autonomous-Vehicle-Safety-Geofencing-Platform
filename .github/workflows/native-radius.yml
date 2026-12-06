@@ -1,0 +1,43 @@
+name: Native radius research
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  native-radius:
+    name: C++ CPU parity and batch benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Build native library
+        run: |
+          cmake -S libs/geofence/native -B build/native-radius -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native-radius --parallel 2
+      - name: Install test dependencies
+        run: python -m pip install ".[test]"
+      - name: Verify native and fallback numerical parity
+        env:
+          AUTOGUARD_NATIVE_TEST_LIBRARY: build/native-radius/libautoguard_radius.so
+        run: PYTHONPATH=. pytest -q tests/test_native_batch.py
+      - name: Measure batch computation
+        run: |
+          python -m scripts.benchmark_native_geofence --library build/native-radius/libautoguard_radius.so --commit "$(git rev-parse HEAD)" --output research-artifacts/native-benchmark.json
+          c++ --version > research-artifacts/compiler.txt
+          lscpu > research-artifacts/cpu.txt
+          python -m pip freeze > research-artifacts/environment.txt
+      - name: Upload native evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-radius-benchmark
+          path: research-artifacts/
+          if-no-files-found: error

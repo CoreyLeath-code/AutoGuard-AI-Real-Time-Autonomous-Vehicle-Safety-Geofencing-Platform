@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.18)
+project(autoguard_radius LANGUAGES CXX)
+
+add_library(autoguard_radius SHARED radius_batch.cpp)
+target_compile_features(autoguard_radius PRIVATE cxx_std_17)
+set_target_properties(autoguard_radius PROPERTIES CXX_EXTENSIONS OFF)
+if(MSVC)
+    target_compile_options(autoguard_radius PRIVATE /W4)
+else()
+    target_compile_options(autoguard_radius PRIVATE -Wall -Wextra -Wpedantic)
+endif()
