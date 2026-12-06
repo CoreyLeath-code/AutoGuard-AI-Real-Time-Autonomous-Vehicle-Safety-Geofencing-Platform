@@ -30,9 +30,7 @@ def test_real_broker_delivery_and_quarantine(tmp_path):
         admin.create_topics(
             [
                 NewTopic(name=TOPIC, num_partitions=1, replication_factor=1),
-                NewTopic(
-                    name=REJECTION_TOPIC, num_partitions=1, replication_factor=1
-                ),
+                NewTopic(name=REJECTION_TOPIC, num_partitions=1, replication_factor=1),
             ]
         )
     finally:
