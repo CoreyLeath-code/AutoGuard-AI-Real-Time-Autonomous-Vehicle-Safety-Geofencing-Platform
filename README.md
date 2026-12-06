@@ -67,7 +67,7 @@ See [the streaming guide](docs/telemetry-streaming.md) for the versioned Kafka s
 
 The CPU logistic regression experiment learns an artificial signal from seeded synthetic data and evaluates a separate holdout. See the [model card](docs/MODEL_CARD_SYNTHETIC_BASELINE.md) for commands, evidence and limitations. CI publishes measured evaluation artifacts; this does not validate driver fatigue, perception, or vehicle safety.
 
-The optional [CNN and LSTM research pipeline](docs/MODEL_CARD_NEURAL_RESEARCH.md) trains both existing architectures on artificial patterns, verifies checkpoint reloads and publishes evaluation evidence through a dedicated CPU workflow. These results are not real-world model validation.
+The optional [CNN, LSTM and Vision Transformer research pipeline](docs/MODEL_CARD_NEURAL_RESEARCH.md) trains three architectures on artificial patterns, verifies checkpoint reloads and publishes evaluation evidence through a dedicated CPU workflow. These results are not real-world model validation.
 
 ## Installable package
 
