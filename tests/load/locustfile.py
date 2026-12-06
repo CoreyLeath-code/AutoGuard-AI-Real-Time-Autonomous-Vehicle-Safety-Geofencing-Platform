@@ -1,4 +1,8 @@
-from locust import HttpUser, task, between
+"""Optional interactive load profile for an isolated simulation API."""
+
+import os
+
+from locust import HttpUser, between, task
 
 
 class AutoGuardUser(HttpUser):
@@ -6,6 +10,14 @@ class AutoGuardUser(HttpUser):
 
     @task
     def predict(self):
-        self.client.post(
-            "/predict", json={"speed": 65, "latitude": 37.77, "longitude": -122.41}
-        )
+        token = os.getenv("AUTOGUARD_LOAD_PREDICTION_TOKEN")
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        with self.client.post(
+            "/predict",
+            json={"speed": 0, "lat": 40, "lon": -83, "vehicle_id": "sim-locust"},
+            headers=headers,
+            catch_response=True,
+        ) as response:
+            if response.status_code == 200:
+                if response.json().get("geofence_valid") is not True:
+                    response.failure("Unexpected prediction result")
