@@ -22,13 +22,16 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install ".[test]"
       - name: Verify scenario contracts
-        run: PYTHONPATH=. pytest -q tests/test_scenario_verification.py
+        run: PYTHONPATH=. pytest -q tests/test_scenario_verification.py tests/test_spatial_verification.py
       - name: Reproduce campaign
         run: |
           commit=$(git rev-parse HEAD)
           python -m libs.simulation.scenario_verification --commit "$commit" --output research-artifacts/scenarios.json
           python -m libs.simulation.scenario_verification --commit "$commit" --output research-artifacts/repeat.json
           cmp research-artifacts/scenarios.json research-artifacts/repeat.json
+          python -m libs.simulation.spatial_verification --commit "$commit" --output research-artifacts/spatial.json
+          python -m libs.simulation.spatial_verification --commit "$commit" --output research-artifacts/spatial-repeat.json
+          cmp research-artifacts/spatial.json research-artifacts/spatial-repeat.json
           python -m pip freeze > research-artifacts/environment.txt
       - name: Upload scenario evidence
         uses: actions/upload-artifact@v7

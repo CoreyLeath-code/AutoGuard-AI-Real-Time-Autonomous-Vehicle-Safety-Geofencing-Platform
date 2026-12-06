@@ -68,7 +68,10 @@ def evaluate_frame(
         return "invalid", previous_sequence
     try:
         distance = haversine(latitude, longitude, 0.0, 0.0)
-        classification = classify_observation(distance, frame["uncertainty_m"])
+        uncertainty = frame["uncertainty_m"]
+        if type(uncertainty) not in (int, float):
+            return "invalid", previous_sequence
+        classification = classify_observation(distance, uncertainty)
     except (ValueError, TypeError, KeyError, OverflowError):
         return "invalid", previous_sequence
     return classification, sequence

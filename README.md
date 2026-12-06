@@ -71,7 +71,7 @@ The optional [CNN, LSTM and Vision Transformer research pipeline](docs/MODEL_CAR
 
 ## Offline scenario verification
 
-The [scenario verification harness](docs/SCENARIO_VERIFICATION.md) exercises prescribed synthetic radius trajectories, bounded position uncertainty, missing and malformed observations, and stale or repeated telemetry. CI produces reproducible evidence. It is not a driving dynamics simulator or vehicle safety validation.
+The [scenario verification harness](docs/SCENARIO_VERIFICATION.md) exercises prescribed synthetic radius trajectories, bounded position uncertainty, missing and malformed observations, and stale or repeated telemetry. The spatial campaign adds independent spherical-distance checks, bounded two-dimensional correlated noise and recovery after injected faults. CI produces reproducible evidence. It is not a driving dynamics simulator or vehicle safety validation.
 
 ## Installable package
 
