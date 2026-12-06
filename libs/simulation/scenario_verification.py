@@ -5,7 +5,7 @@ import json
 import math
 import platform
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 import numpy as np
 
@@ -19,6 +19,15 @@ SCENARIOS = {
     "outbound": (60.0, 90.0, 100.0, 110.0, 140.0),
     "inbound": (140.0, 110.0, 100.0, 90.0, 60.0),
 }
+
+
+class ScenarioRow(TypedDict):
+    tick: int
+    truth_distance_m: float
+    truth_inside: bool
+    injected_fault: str
+    observation: dict[str, Any] | None
+    classification: str
 
 
 def latitude_at_distance(distance_m: float) -> float:
@@ -77,7 +86,7 @@ def run_scenario(
         raise ValueError("Fault campaign requires a five-frame trajectory")
 
     rng = np.random.default_rng(seed)
-    rows = []
+    rows: list[ScenarioRow] = []
     previous = -1
     for tick, truth_distance in enumerate(SCENARIOS[name]):
         truth_lat = latitude_at_distance(truth_distance)
