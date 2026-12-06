@@ -1,0 +1,67 @@
+name: Local Kubernetes rollout verification
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  rollout:
+    name: Protected Kubernetes install, HPA metrics and rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KUBECONFIG: ${{ runner.temp }}/autoguard-kind.config
+      EVIDENCE_DIR: ${{ github.workspace }}/research-artifacts/kubernetes
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build two CPU image revisions from the checked-out source
+        run: |
+          docker build -f infra/monitoring/Dockerfile --label org.opencontainers.image.revision="$(git rev-parse HEAD)-one" -t autoguard-ci:revision-one .
+          docker build -f infra/monitoring/Dockerfile --label org.opencontainers.image.revision="$(git rev-parse HEAD)-two" -t autoguard-ci:revision-two .
+          mkdir -p "$EVIDENCE_DIR"
+          docker image inspect --format '{{.Id}}' autoguard-ci:revision-one autoguard-ci:revision-two > "$EVIDENCE_DIR/image-ids.txt"
+      - name: Install kind
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install sigs.k8s.io/kind@v0.27.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Create disposable cluster
+        run: |
+          kind create cluster --name autoguard-ci --kubeconfig "$KUBECONFIG" --wait 180s
+          kind load docker-image autoguard-ci:revision-one autoguard-ci:revision-two --name autoguard-ci
+      - name: Install metrics server for local HPA validation
+        run: |
+          kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.7.2/components.yaml
+          # kind kubelet certificates are not trusted by metrics-server.
+          # This exception is strictly local to this disposable cluster.
+          kubectl -n kube-system patch deployment metrics-server --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+          kubectl -n kube-system rollout status deployment/metrics-server --timeout=180s
+      - name: Exercise install, upgrade and rollback
+        run: bash scripts/verify_kubernetes_rollout.sh
+      - name: Capture non-secret diagnostics
+        if: always()
+        run: |
+          mkdir -p "$EVIDENCE_DIR"
+          if kubectl config current-context 2>/dev/null | grep -qx kind-autoguard-ci; then
+            kubectl -n autoguard-ci get deployment,pods,hpa,service,endpointslices -o wide > "$EVIDENCE_DIR/resources.txt" 2>&1 || true
+            kubectl -n autoguard-ci get events --sort-by=.metadata.creationTimestamp > "$EVIDENCE_DIR/events.txt" 2>&1 || true
+            helm history autoguard -n autoguard-ci > "$EVIDENCE_DIR/history.txt" 2>&1 || true
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: kubernetes-rollout-evidence
+          path: research-artifacts/kubernetes/
+      - name: Delete disposable cluster
+        if: always()
+        run: |
+          if command -v kind >/dev/null; then
+            kind delete cluster --name autoguard-ci --kubeconfig "$KUBECONFIG"
+          fi
+          rm -f "$KUBECONFIG"
