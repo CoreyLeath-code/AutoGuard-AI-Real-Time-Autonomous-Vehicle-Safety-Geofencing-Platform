@@ -108,6 +108,7 @@ async def run_stage(
 ) -> dict[str, Any]:
     if not 1 <= concurrency <= 64 or not concurrency <= count <= 10000:
         raise ValueError("Invalid workload size")
+
     async def snapshot():
         try:
             return await sample_process(client, monitoring)
