@@ -73,9 +73,7 @@ class RadiusBatch:
 class CudaRadiusBatch(RadiusBatch):
     """Explicit opt-in CUDA library; unavailable hardware uses CPU fallback."""
 
-    def __init__(
-        self, cuda_path: Path | None = None, cpu_path: Path | None = None
-    ):
+    def __init__(self, cuda_path: Path | None = None, cpu_path: Path | None = None):
         super().__init__(cpu_path)
         if cuda_path is None:
             self.fallback_reason = "CUDA library not requested"
