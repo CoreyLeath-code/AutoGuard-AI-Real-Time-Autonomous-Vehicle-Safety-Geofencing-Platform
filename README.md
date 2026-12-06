@@ -69,6 +69,10 @@ The CPU logistic regression experiment learns an artificial signal from seeded s
 
 The optional [CNN, LSTM and Vision Transformer research pipeline](docs/MODEL_CARD_NEURAL_RESEARCH.md) trains three architectures on artificial patterns, verifies checkpoint reloads and publishes evaluation evidence through a dedicated CPU workflow. These results are not real-world model validation.
 
+## Offline scenario verification
+
+The [scenario verification harness](docs/SCENARIO_VERIFICATION.md) exercises prescribed synthetic radius trajectories, bounded position uncertainty, missing and malformed observations, and stale or repeated telemetry. CI produces reproducible evidence. It is not a driving dynamics simulator or vehicle safety validation.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.
