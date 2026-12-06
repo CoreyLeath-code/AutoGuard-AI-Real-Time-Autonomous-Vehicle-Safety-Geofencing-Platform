@@ -122,11 +122,18 @@ class SecurityPolicy:
             self._count += 1
 
 
+def active_policy(request: Request) -> SecurityPolicy:
+    policy = getattr(request.app.state, "security_policy", None)
+    if not isinstance(policy, SecurityPolicy):
+        raise HTTPException(status_code=503, detail="Security policy unavailable")
+    return policy
+
+
 def require_prediction(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
 ) -> None:
-    policy: SecurityPolicy = request.app.state.security_policy
+    policy = active_policy(request)
     policy.authorize(credentials.credentials if credentials else None, "prediction")
 
 
@@ -134,5 +141,5 @@ def require_monitoring(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
 ) -> None:
-    policy: SecurityPolicy = request.app.state.security_policy
+    policy = active_policy(request)
     policy.authorize(credentials.credentials if credentials else None, "monitoring")
