@@ -64,9 +64,7 @@ def test_trajectory_ground_truth():
 def test_bounded_noise_campaign(seed):
     report = run_campaign(seed)
     assert report == run_campaign(seed)
-    assert all(
-        item["definite_disagreements"] == 0 for item in report["scenarios"]
-    )
+    assert all(item["definite_disagreements"] == 0 for item in report["scenarios"])
     outbound = report["scenarios"][2]
     assert outbound["rows"][2]["classification"] == "ambiguous"
 
