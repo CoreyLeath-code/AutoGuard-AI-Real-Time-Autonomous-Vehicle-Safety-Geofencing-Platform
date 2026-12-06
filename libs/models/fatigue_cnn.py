@@ -1,7 +1,7 @@
-import torch
+"""Experimental CNN for grayscale research inputs; no fatigue validation."""
+
 import torch.nn as nn
-import cv2
-import numpy as np
+
 
 class FatigueCNN(nn.Module):
     def __init__(self):
@@ -12,7 +12,7 @@ class FatigueCNN(nn.Module):
             nn.MaxPool2d(2),
             nn.Conv2d(32, 64, 3),
             nn.ReLU(),
-            nn.MaxPool2d(2)
+            nn.MaxPool2d(2),
         )
         self.fc = nn.Linear(64 * 5 * 5, 2)
 

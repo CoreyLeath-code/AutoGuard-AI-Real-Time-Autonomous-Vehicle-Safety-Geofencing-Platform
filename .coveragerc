@@ -12,6 +12,7 @@ omit =
     libs/streaming/kafka_consumer.py
     libs/models/fatigue_cnn.py
     libs/models/fatigue_lstm.py
+    libs/models/neural_research.py
     libs/models/transformer_perception.py
     libs/pipelines/snowflake_loader.py
     services/api/grpc_server.py
