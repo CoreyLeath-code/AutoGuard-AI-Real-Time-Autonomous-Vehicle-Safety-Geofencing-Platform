@@ -4,6 +4,8 @@ import math
 import sys
 import os
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from libs.geofence.google_maps_geofence import (
@@ -74,9 +76,10 @@ def test_outside_beyond_radius():
 def test_boundary_exactly_on_edge():
     """A point at exactly the radius distance is inside (<=)."""
     center_lat, center_lon = 40.0, -83.0
-    radius = 5_000  # 5 km
-    # haversine between center and itself is 0, so always inside
-    assert is_inside_geofence(center_lat, center_lon, center_lat, center_lon, radius)
+    point_lat = center_lat + 0.01
+    radius = haversine(point_lat, center_lon, center_lat, center_lon)
+    assert is_inside_geofence(point_lat, center_lon, center_lat, center_lon, radius)
+    assert not is_inside_geofence(point_lat, center_lon, center_lat, center_lon, radius - 0.01)
 
 
 # ---------------------------------------------------------------------------
@@ -96,15 +99,18 @@ def test_expand_geofence_positive_result():
     assert expand_geofence(0.0, 0.0, 500) > 0
 
 
-# ---------------------------------------------------------------------------
-# services/api/geofence: check_geofence falls back gracefully with no API key
-# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("lat, lon", [(91, 0), (0, 181), (math.nan, 0), (0, math.inf)])
+def test_invalid_coordinates(lat, lon):
+    with pytest.raises(ValueError):
+        haversine(lat, lon, 0, 0)
 
 
-def test_check_geofence_no_key_returns_false(monkeypatch):
-    """Without a GOOGLE_API_KEY the check must return False without raising."""
-    import services.api.geofence as gf
+@pytest.mark.parametrize("radius", [-1, math.nan, math.inf])
+def test_invalid_radius(radius):
+    with pytest.raises(ValueError):
+        is_inside_geofence(0, 0, 0, 0, radius)
 
-    monkeypatch.setattr(gf, "GOOGLE_API_KEY", "")
-    result = gf.check_geofence(40.0, -83.0)
-    assert result is False
+
+def test_antipodal_and_antimeridian():
+    assert math.isclose(haversine(0, 0, 0, 180), math.pi * 6371000)
+    assert haversine(0, 179.99, 0, -179.99) < 3000

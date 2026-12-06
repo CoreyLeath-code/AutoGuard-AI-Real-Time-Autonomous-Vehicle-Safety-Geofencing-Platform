@@ -1,27 +1,18 @@
-import os
+"""Deterministic radius membership for synthetic telemetry only."""
 
-import requests
+from libs.geofence.google_maps_geofence import is_inside_geofence
+from services.api import config
 
-GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
 
-
-def check_geofence(lat, lon):
-    if not GOOGLE_API_KEY:
-        return False
-    url = f"https://maps.googleapis.com/maps/api/geocode/json?latlng={lat},{lon}&key={GOOGLE_API_KEY}"
-    try:
-        response = requests.get(url, timeout=5)
-        response.raise_for_status()
-        data = response.json()
-    except (requests.RequestException, ValueError):
-        return False
-
-    results = data.get("results", [])
-    if not results:
-        return False
-
-    # Example logic: allow only within certain region
-    for result in results:
-        if "Ohio" in str(result):
-            return True
-    return False
+def check_geofence(lat: float, lon: float) -> bool:
+    """Evaluate the configured radius locally without sending GPS data upstream."""
+    settings = config.settings
+    return bool(
+        is_inside_geofence(
+            lat,
+            lon,
+            settings.geofence_center_lat,
+            settings.geofence_center_lon,
+            settings.geofence_radius_m,
+        )
+    )

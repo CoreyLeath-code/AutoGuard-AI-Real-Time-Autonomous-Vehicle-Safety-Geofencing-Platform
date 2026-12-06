@@ -22,7 +22,7 @@ AutoGuard-AI is a Python prototype containing a radius-geofence implementation, 
 |---|---|---|
 | Geometry | In-memory Haversine great-circle distance and inclusive radius predicate | Polygon, road-aware, or uncertainty-aware containment |
 | API | FastAPI request validation, health/readiness endpoints, Prometheus metrics | Vehicle integration, safety authorization, or availability SLO |
-| External geocoding adapter | Five-second HTTP timeout and conservative false fallback | Deterministic geofence membership; it must not be a safety boundary |
+| API geofence adapter | Deterministic local radius check using configured coordinates | Vehicle safety, polygon containment, or GPS uncertainty handling |
 | Supervisor | Mock demonstration rules | Collision avoidance, braking, or hardware control |
 | Benchmarks | Reproducible microbenchmark fixtures for geometry/serialization | Vehicle, network, or end-to-end timing claims |
 
@@ -57,7 +57,7 @@ curl http://127.0.0.1:8000/health/ready
 curl http://127.0.0.1:8000/metrics
 ```
 
-The `/predict` endpoint validates telemetry fields and invokes a prototype external adapter. It is not a vehicle-control interface.
+The `/predict` endpoint validates telemetry fields and evaluates the configured radius locally. It is not a vehicle-control interface.
 
 ## Installable package
 
@@ -105,7 +105,7 @@ The release-readiness assessment and remaining blockers are documented in [docs/
 telemetry request
       |
       v
-FastAPI validation ──> async thread offload ──> prototype geocoding adapter
+FastAPI validation ──> async thread offload ──> local radius predicate
       |                                                   |
       +--> health / readiness / Prometheus metrics         +--> boolean response
 
@@ -116,7 +116,7 @@ See [docs/architecture.md](docs/architecture.md) for component-level detail. Inf
 
 ## Configuration and data handling
 
-Copy `.env.example` and set only the values needed for local development. Never commit `.env`, API keys, kubeconfigs, private certificates, or generated datasets. The current API reads `GOOGLE_API_KEY`, geofence centre/radius, logging, and optional service endpoints from environment variables; see [services/api/config.py](services/api/config.py).
+Copy `.env.example` and set only the values needed for local development. Never commit `.env`, API keys, kubeconfigs, private certificates, or generated datasets. The current API reads geofence centre/radius, logging, and optional service endpoints from environment variables; see [services/api/config.py](services/api/config.py).
 
 The project has no committed dataset, model card, privacy assessment, retention policy, or vehicle-data authorization. Treat telemetry as potentially sensitive and keep it out of issue text, logs, and public artifacts.
 
@@ -124,7 +124,7 @@ The project has no committed dataset, model card, privacy assessment, retention 
 
 Permitted use is local development, code review, experimentation, and simulation/research with appropriate controls. Excluded use includes vehicle control, braking decisions, claims of real-time operation, safety certification, and claims of geofence/perception quality without independent evidence.
 
-Known limitations include GPS uncertainty, spherical-radius-only geometry, an external text-dependent geocoding adapter, no offline geospatial oracle, no fault-injection campaign, no hazard analysis, no safety case, and no independent verification. The detailed assessment is in [docs/ACADEMIC_AUDIT.md](docs/ACADEMIC_AUDIT.md).
+Known limitations include GPS uncertainty, spherical-radius-only geometry, no offline geospatial oracle, no fault-injection campaign, no hazard analysis, no safety case, and no independent verification. The detailed assessment is in [docs/ACADEMIC_AUDIT.md](docs/ACADEMIC_AUDIT.md).
 
 ## Development and contribution
 

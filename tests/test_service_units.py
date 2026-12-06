@@ -7,8 +7,6 @@ import json
 import sys
 from types import SimpleNamespace
 
-import pytest
-import requests
 
 
 class _Response:
@@ -26,43 +24,15 @@ class _Response:
         return self.payload
 
 
-def test_check_geofence_returns_false_without_api_key(monkeypatch):
-    import services.api.geofence as geofence
+def test_check_geofence_uses_configured_radius(monkeypatch):
+    from services.api import config, geofence
 
-    monkeypatch.setattr(geofence, "GOOGLE_API_KEY", "")
-    assert geofence.check_geofence(40.0, -83.0) is False
+    monkeypatch.setattr(config.settings, "geofence_center_lat", 0.0)
+    monkeypatch.setattr(config.settings, "geofence_center_lon", 0.0)
+    monkeypatch.setattr(config.settings, "geofence_radius_m", 1000.0)
 
-
-def test_check_geofence_allows_ohio_result(monkeypatch):
-    import services.api.geofence as geofence
-
-    monkeypatch.setattr(geofence, "GOOGLE_API_KEY", "token")
-    monkeypatch.setattr(
-        geofence.requests,
-        "get",
-        lambda url, timeout: _Response(
-            {"results": [{"formatted_address": "Columbus, Ohio"}]}
-        ),
-    )
-
-    assert geofence.check_geofence(40.0, -83.0) is True
-
-
-def test_check_geofence_rejects_empty_non_ohio_and_bad_responses(monkeypatch):
-    import services.api.geofence as geofence
-
-    monkeypatch.setattr(geofence, "GOOGLE_API_KEY", "token")
-
-    for response in [
-        _Response({"results": []}),
-        _Response({"results": [{"formatted_address": "Detroit, Michigan"}]}),
-        _Response(ValueError("bad json")),
-        _Response({"results": []}, requests.Timeout("slow")),
-    ]:
-        monkeypatch.setattr(
-            geofence.requests, "get", lambda url, timeout, r=response: r
-        )
-        assert geofence.check_geofence(40.0, -83.0) is False
+    assert geofence.check_geofence(0.0, 0.0) is True
+    assert geofence.check_geofence(0.0, 1.0) is False
 
 
 def test_ab_testing_selects_expected_model(monkeypatch):
@@ -120,9 +90,7 @@ def test_redis_cache_serializes_keys_and_payloads(monkeypatch):
     same_payload_different_order = {"lat": 40.0, "lon": -83.0}
     response = {"geofence_valid": True}
 
-    assert redis_cache.cache_key(payload) == redis_cache.cache_key(
-        same_payload_different_order
-    )
+    assert redis_cache.cache_key(payload) == redis_cache.cache_key(same_payload_different_order)
     assert redis_cache.get_cached(payload) is None
 
     redis_cache.set_cache(payload, response)
