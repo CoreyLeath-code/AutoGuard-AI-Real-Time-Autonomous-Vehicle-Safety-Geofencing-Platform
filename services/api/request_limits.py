@@ -26,7 +26,9 @@ class PredictionBodyLimit:
             return
 
         async def reject(code: int, detail: str) -> None:
-            await JSONResponse({"detail": detail}, status_code=code)(scope, receive, send)
+            await JSONResponse({"detail": detail}, status_code=code)(
+                scope, receive, send
+            )
 
         headers = Headers(scope=scope)
         lengths = headers.getlist("content-length")
