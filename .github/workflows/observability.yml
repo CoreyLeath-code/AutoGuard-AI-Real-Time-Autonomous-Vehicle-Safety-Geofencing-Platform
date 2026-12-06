@@ -1,0 +1,27 @@
+name: API observability contracts
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  observability:
+    name: HTTP metrics and Prometheus rule verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install ".[test]"
+      - run: PYTHONPATH=. pytest -q tests/test_http_observability.py
+      - name: Check configuration and alert scenarios
+        run: |
+          docker run --rm -v "$PWD/infra/monitoring:/rules:ro" --entrypoint /bin/promtool prom/prometheus:v3.5.0 check config /rules/prometheus.yml
+          docker run --rm -v "$PWD/infra/monitoring:/rules:ro" -w /rules --entrypoint /bin/promtool prom/prometheus:v3.5.0 test rules prometheus-rule-tests.yml
