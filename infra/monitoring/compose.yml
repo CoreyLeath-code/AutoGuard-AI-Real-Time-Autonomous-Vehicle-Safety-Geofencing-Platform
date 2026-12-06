@@ -6,6 +6,7 @@ services:
       dockerfile: infra/monitoring/Dockerfile
     environment:
       AUTOGUARD_TRACING: "1"
+      AUTOGUARD_API_MODE: local
       OTEL_SERVICE_NAME: autoguard-api
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://collector:4318/v1/traces
     ports:

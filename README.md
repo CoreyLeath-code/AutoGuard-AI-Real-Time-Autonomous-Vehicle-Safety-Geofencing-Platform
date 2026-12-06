@@ -83,6 +83,10 @@ The optional [CUDA research backend](docs/CUDA_RESEARCH.md) adds a GPU radius ba
 
 See [observability and SRE](docs/OBSERVABILITY_SRE.md) for bounded HTTP metrics, proposed availability and latency objectives, dashboard queries, operational rules and verification commands. Targets are not measured service guarantees. The optional tracing and local monitoring stack includes OTLP HTTP export, trace-log correlation and dedicated integration checks; production deployment and durable tracing remain unverified.
 
+## API security
+
+See [API security](docs/API_SECURITY.md) for opt-in protected mode, distinct prediction and monitoring credentials, per-process admission limits and regression tests. Default local mode is unauthenticated and must remain isolated; protected mode is not a substitute for TLS or centralized identity management.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.
