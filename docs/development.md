@@ -4,7 +4,7 @@
 
 | Tool | Min version | Notes |
 |---|---|---|
-| Python | 3.10 | 3.11+ also supported |
+| Python | 3.11 | 3.11–3.12 supported |
 | Docker + Compose | 24 / v2 | For Kafka & Redis |
 | NVIDIA GPU (optional) | CUDA 12 | Models fall back to CPU automatically |
 | kubectl + Helm | latest | Only needed for K8s deploys |
@@ -40,7 +40,7 @@ make dev-grpc                # listens on port 50051
 make dev-dashboard           # opens at http://localhost:8501
 
 # 9. (Optional) stream simulated sensor data
-PYTHONPATH=. python libs/streaming/kafka_producer.py
+python -m libs.streaming.kafka_producer
 ```
 
 ## Running tests

@@ -5,6 +5,7 @@
 
 # API / backend
 fastapi>=0.110.0
+pydantic>=2.7,<3
 uvicorn[standard]>=0.29.0
 
 # Data & streaming (CPU-only subset)
