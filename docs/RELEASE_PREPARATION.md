@@ -47,10 +47,14 @@ Version tags are not a registry immutability guarantee; use verified digests.
    candidate build and dedicated resilience, Kubernetes and load checks.
 2. Merge only after validation and review; verify exact resulting main SHA
    and all expected main workflows, including container and SBOM checks.
-3. Inspect scan output and resolve release-blocking findings; the existing
-   Trivy workflow is report-only (exit-code 0), not a vulnerability gate.
-   Dependency audits cover only their tested environments. Dependency and
-   base-image digest locking and independent review remain outstanding.
+3. Require both API and dashboard container security jobs to pass. Full
+   Trivy JSON reports are retained, and a separate policy step blocks every
+   critical finding and every high-severity finding with an available fix.
+   Unfixed high findings remain visible and require explicit review before
+   release approval. The tag-triggered container publisher scans the exact
+   built images before pushing either one. Dependency audits cover only
+   their tested environments. Digest locking and independent review remain
+   outstanding.
 4. Review release notes and confirm that v0.2.0 is unused. Only after an
    explicit release decision, create the tag on the reviewed commit.
 5. Verify tag-triggered release and container publish workflows separately,
@@ -65,3 +69,17 @@ This candidate remains simulation-only. Real AWS, GPU parity, distributed
 storage, backup restore, real-world model validation, network policy and
 TLS enforcement, and vehicle safety are not established. See
 [operations](OPERATIONS.md) for maintenance responsibilities.
+
+## Container remediation before publication
+
+The post-merge PR #64 API scan reported 237 OS findings (54 high, no
+critical) and 10 Python findings (two high, no critical). These counts
+are scanner entries, not necessarily unique CVEs. Available fixes included
+OpenSSL, zstd, and packaging components. The candidate images now refresh
+Debian packages and update pip, setuptools, wheel and jaraco.context to
+fixed-version floors indicated by the scan or newer maintained versions.
+See the [original post-merge check](https://github.com/CoreyLeath-code/AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform/commit/b38acf0dccea5db1de0395d986f4fd6494c01881/checks) (Trivy job 146295147749).
+No claim of zero vulnerabilities is made until fresh reports are inspected.
+Vendor-unfixed entries (including util-linux and ncurses in the old report)
+are not declared fixed merely because the release policy allows review.
+Do not publish the tag without separate approval and review of residual risk.

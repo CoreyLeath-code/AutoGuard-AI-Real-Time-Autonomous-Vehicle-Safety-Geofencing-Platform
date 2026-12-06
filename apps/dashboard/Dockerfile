@@ -1,4 +1,12 @@
 FROM python:3.11-slim
+# Refresh the Debian security packages even when the upstream image lags.
+# Upgrade packaging tools to the fixed-version floors identified by Trivy.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir --upgrade \
+        "pip>=26.2,<27" "setuptools>=84.1,<85" "wheel>=0.46.2,<1" \
+        "jaraco.context>=6.1,<7"
 
 WORKDIR /app
 
