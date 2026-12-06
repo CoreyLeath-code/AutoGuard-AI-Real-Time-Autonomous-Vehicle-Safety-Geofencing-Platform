@@ -18,3 +18,7 @@ In particular, the existing Haversine radius predicate is not a polygon geofence
 - Boundary-crossing alert/notification subsystem: `NOT IMPLEMENTED`
 
 Future pull requests should preserve these distinctions unless runnable code and tests actually implement the missing behavior. Performance, safety, latency, or capability claims require evidence produced by the same change and must identify the command and commit used to produce that evidence.
+
+## Offline scenario experiments
+
+The [scenario verification harness](SCENARIO_VERIFICATION.md) tests the existing radius predicate with prescribed synthetic trajectories and logical telemetry faults. Its uncertainty interval and fault classifications are research-only and not part of the API or supervisor. The braking, polygon and alert limitations above remain unchanged.
