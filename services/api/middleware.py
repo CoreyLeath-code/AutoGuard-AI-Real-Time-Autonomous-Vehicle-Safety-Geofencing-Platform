@@ -3,7 +3,6 @@
 import json
 import logging
 import time
-import traceback
 import uuid
 
 from fastapi import Request, Response
@@ -11,6 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from libs.monitoring.prometheus_metrics import HTTP_DURATION, HTTP_REQUESTS
+from libs.monitoring.tracing import finish_span, request_span, trace_fields
 
 logger = logging.getLogger("autoguard.api")
 
@@ -63,43 +63,44 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         start = time.perf_counter()
         route = request_route(request)
 
-        logger.info(
-            json.dumps(
-                {
-                    "event": "request_started",
-                    "request_id": request_id,
-                    "method": request.method,
-                    "route": request_route(request),
-                }
+        provider = getattr(request.app.state, "tracer_provider", None)
+        with request_span(provider, request.headers, route) as span:
+            correlation = trace_fields(span)
+            request.state.trace_fields = correlation
+            logger.info(
+                json.dumps(
+                    {
+                        "event": "request_started",
+                        "request_id": request_id,
+                        "route": route,
+                        **correlation,
+                    }
+                )
             )
-        )
-
-        code = 500
-        try:
-            response: Response = await call_next(request)
-            code = response.status_code
-        finally:
-            elapsed = time.perf_counter() - start
-            if route != "metrics":
-                HTTP_REQUESTS.labels(route, status_class(code)).inc()
-                HTTP_DURATION.labels(route, status_class(code)).observe(elapsed)
-
-        elapsed_ms = round(elapsed * 1000, 2)
-        logger.info(
-            json.dumps(
-                {
-                    "event": "request_finished",
-                    "request_id": request_id,
-                    "method": request.method,
-                    "route": request_route(request),
-                    "status_code": response.status_code,
-                    "duration_ms": elapsed_ms,
-                }
-            )
-        )
-
-        response.headers["X-Request-ID"] = request_id
-        return response
+            code = 500
+            try:
+                response: Response = await call_next(request)
+                code = response.status_code
+            finally:
+                elapsed = time.perf_counter() - start
+                if route != "metrics":
+                    HTTP_REQUESTS.labels(route, status_class(code)).inc()
+                    HTTP_DURATION.labels(route, status_class(code)).observe(elapsed)
+                finish_span(span, code)
+                logger.info(
+                    json.dumps(
+                        {
+                            "event": "request_finished",
+                            "request_id": request_id,
+                            "route": route,
+                            "status_code": code,
+                            "duration_ms": round(elapsed * 1000, 2),
+                            **correlation,
+                        }
+                    )
+                )
+            response.headers["X-Request-ID"] = request_id
+            return response
 
 
 class GlobalExceptionMiddleware(BaseHTTPMiddleware):
@@ -114,7 +115,7 @@ class GlobalExceptionMiddleware(BaseHTTPMiddleware):
                     {
                         "event": "unhandled_exception",
                         "route": request_route(request),
-                        "traceback": traceback.format_exc(),
+                        **getattr(request.state, "trace_fields", {}),
                     }
                 )
             )

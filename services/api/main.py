@@ -2,7 +2,7 @@ import asyncio
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from pydantic import BaseModel, Field
@@ -19,17 +19,24 @@ from libs.monitoring.prometheus_metrics import (
     INFERENCE_LATENCY,
 )
 
+from libs.monitoring.tracing import computation_span, create_provider, finish_span
+
 configure_logging(settings.log_level)
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     """Expose readiness only while this process is accepting application traffic."""
+    provider = create_provider()
+    application.state.tracer_provider = provider
     application.state.accepting_traffic = True
     try:
         yield
     finally:
         application.state.accepting_traffic = False
+        application.state.tracer_provider = None
+        if provider is not None:
+            await asyncio.to_thread(provider.shutdown)
 
 
 app = FastAPI(
@@ -40,6 +47,7 @@ app = FastAPI(
 )
 # Keep import-time and test-client behavior deterministic when lifespan is not entered.
 app.state.accepting_traffic = True
+app.state.tracer_provider = None
 
 # Register middleware (outermost first)
 app.add_middleware(GlobalExceptionMiddleware)
@@ -121,19 +129,22 @@ async def metrics():
 
 
 @app.post("/predict", response_model=PredictionResponse, tags=["inference"])
-async def predict(body: TelemetryRequest):
+async def predict(body: TelemetryRequest, request: Request):
     """Evaluate synthetic telemetry against the configured offline radius.
 
     This is a simulation predicate, not a vehicle-control interface.
     """
     start_time = time.perf_counter()
     request_counter.inc()
-    try:
-        geofence_valid = await asyncio.to_thread(check_geofence, body.lat, body.lon)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Geofence check failed: {exc}"
-        ) from exc
+    provider = getattr(request.app.state, "tracer_provider", None)
+    with computation_span(provider) as span:
+        try:
+            geofence_valid = await asyncio.to_thread(check_geofence, body.lat, body.lon)
+        except Exception as exc:
+            finish_span(span, 502)
+            raise HTTPException(
+                status_code=502, detail="Geofence check failed"
+            ) from exc
     latency_s = time.perf_counter() - start_time
     INFERENCE_LATENCY.observe(latency_s)
     latency_ms = round(latency_s * 1000, 3)

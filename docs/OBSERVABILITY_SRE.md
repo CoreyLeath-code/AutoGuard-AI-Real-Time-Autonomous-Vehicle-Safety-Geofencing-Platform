@@ -46,6 +46,37 @@ check the target network, readiness and Prometheus configuration. Verify
 recovery using fresh samples. Treat zero traffic or missing metrics as
 insufficient evidence. Never use these alerts for vehicle-control decisions.
 
-Phase 6B: optional OpenTelemetry SDK/exporter lifecycle, trace context
-propagation, trace/log correlation, collector integration, and validated
-local monitoring stack. No alert receiver or paging service is configured.
+## Phase 6B — Trace propagation and local monitoring
+
+The optional observability extra enables an application-owned OpenTelemetry
+provider only when AUTOGUARD_TRACING=1. It accepts W3C traceparent context,
+creates server and geofence computation spans, and correlates request logs
+with trace and span IDs. Provider shutdown flushes queued spans. Payloads,
+vehicle IDs, coordinates and exception messages are not intentionally recorded
+in these spans or request logs. Metrics scrapes do not create spans.
+
+The development Compose stack uses a CPU-only API image, OTLP HTTP collector,
+Prometheus and a provisioned Grafana dashboard. Host ports bind to loopback.
+The collector debug exporter and anonymous Grafana Viewer are for local
+synthetic testing only. No durable trace backend, authentication, TLS, paging,
+or production deployment is provided. External trace IDs are untrusted
+correlation values, not credentials. The API uses one worker per replica.
+
+Install the optional extra for tracing tests, or run the isolated stack:
+
+```bash
+python -m pip install ".[test,observability]"
+PYTHONPATH=. pytest tests/test_tracing_contract.py
+docker compose -f infra/monitoring/compose.yml up -d --build
+AUTOGUARD_STACK_TEST=1 PYTHONPATH=. pytest tests/integration/test_observability_stack.py
+docker compose -f infra/monitoring/compose.yml logs collector
+docker compose -f infra/monitoring/compose.yml down --volumes
+```
+
+Local API: http://127.0.0.1:18000; Prometheus: http://127.0.0.1:19090;
+Grafana: http://127.0.0.1:13000. For manual Grafana imports, use the
+Prometheus datasource UID autoguard-prometheus. The dedicated workflow checks
+parent/child spans, log correlation, error status, actual Prometheus scrapes,
+Grafana provisioning and collector receipt. The checks must pass before
+claiming live-stack verification. Cross-service Kafka tracing, durable storage,
+alert delivery and measured SLO compliance remain unverified.
