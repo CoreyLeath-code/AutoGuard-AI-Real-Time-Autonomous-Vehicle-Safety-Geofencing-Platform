@@ -10,7 +10,26 @@ from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from libs.monitoring.prometheus_metrics import HTTP_DURATION, HTTP_REQUESTS
+
 logger = logging.getLogger("autoguard.api")
+
+
+_ROUTES = {
+    ("POST", "/predict"): "predict",
+    ("GET", "/health"): "health",
+    ("GET", "/health/live"): "live",
+    ("GET", "/health/ready"): "ready",
+    ("GET", "/metrics"): "metrics",
+}
+
+
+def request_route(request: Request) -> str:
+    return _ROUTES.get((request.method, request.url.path), "other")
+
+
+def status_class(code: int) -> str:
+    return f"{code // 100}xx" if 100 <= code <= 599 else "other"
 
 
 def configure_logging(level: str = "INFO") -> None:
@@ -42,6 +61,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         request_id = str(uuid.uuid4())
         start = time.perf_counter()
+        route = request_route(request)
 
         logger.info(
             json.dumps(
@@ -49,21 +69,29 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                     "event": "request_started",
                     "request_id": request_id,
                     "method": request.method,
-                    "path": request.url.path,
+                    "route": request_route(request),
                 }
             )
         )
 
-        response: Response = await call_next(request)
+        code = 500
+        try:
+            response: Response = await call_next(request)
+            code = response.status_code
+        finally:
+            elapsed = time.perf_counter() - start
+            if route != "metrics":
+                HTTP_REQUESTS.labels(route, status_class(code)).inc()
+                HTTP_DURATION.labels(route, status_class(code)).observe(elapsed)
 
-        elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
+        elapsed_ms = round(elapsed * 1000, 2)
         logger.info(
             json.dumps(
                 {
                     "event": "request_finished",
                     "request_id": request_id,
                     "method": request.method,
-                    "path": request.url.path,
+                    "route": request_route(request),
                     "status_code": response.status_code,
                     "duration_ms": elapsed_ms,
                 }
@@ -85,7 +113,7 @@ class GlobalExceptionMiddleware(BaseHTTPMiddleware):
                 json.dumps(
                     {
                         "event": "unhandled_exception",
-                        "path": request.url.path,
+                        "route": request_route(request),
                         "traceback": traceback.format_exc(),
                     }
                 )

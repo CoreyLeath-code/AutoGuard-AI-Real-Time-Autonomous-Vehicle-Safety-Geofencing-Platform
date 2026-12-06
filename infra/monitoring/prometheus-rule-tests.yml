@@ -1,0 +1,56 @@
+rule_files:
+  - prometheus-alerts.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'autoguard_http_requests_total{route="predict",status_class="2xx",instance="a"}'
+        values: '0+90x15'
+      - series: 'autoguard_http_requests_total{route="predict",status_class="5xx",instance="a"}'
+        values: '0+10x15'
+      - series: 'up{job="autoguard-api",instance="a"}'
+        values: '1+0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighRequestErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: autoguard
+            exp_annotations:
+              summary: "Prediction HTTP error ratio exceeds 5%"
+      - eval_time: 10m
+        alertname: ApiScrapeUnavailable
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'autoguard_http_requests_total{route="predict",status_class="2xx",instance="a"}'
+        values: '0+100x15'
+      - series: 'autoguard_http_requests_total{route="predict",status_class="5xx",instance="a"}'
+        values: '0+0x15'
+      - series: 'up{job="autoguard-api",instance="a"}'
+        values: '0+0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighRequestErrorRate
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ApiScrapeUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: autoguard-api
+              instance: a
+              severity: critical
+              team: autoguard
+            exp_annotations:
+              summary: "API metrics scrape unavailable"
+  - interval: 1m
+    input_series:
+      - series: 'autoguard_http_requests_total{route="predict",status_class="2xx"}'
+        values: '0+0x15'
+      - series: 'autoguard_http_requests_total{route="predict",status_class="5xx"}'
+        values: '0+0x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighRequestErrorRate
+        exp_alerts: []
