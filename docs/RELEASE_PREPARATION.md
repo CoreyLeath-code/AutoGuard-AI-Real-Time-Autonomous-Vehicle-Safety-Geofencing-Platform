@@ -83,3 +83,14 @@ No claim of zero vulnerabilities is made until fresh reports are inspected.
 Vendor-unfixed entries (including util-linux and ncurses in the old report)
 are not declared fixed merely because the release policy allows review.
 Do not publish the tag without separate approval and review of residual risk.
+
+The first remediation scan found that installed setuptools had upgraded to
+84.2.1, but a separate setuptools 70.3.0 entry (CVE-2025-47273) remained
+in both images. The bundled ensurepip bootstrap module is unnecessary
+for these prebuilt runtime images and is removed in full, including its
+embedded wheels, after installation; patched pip remains installed for
+runtime inventory. This disables pip bootstrapping and normal venv creation
+with pip inside the image; use a builder environment instead. Fresh scans
+must confirm the residual entry is gone. The initial API scan after updates
+reported 198 findings, 48 high (one fixable), with no critical findings;
+remaining vendor-unfixed high findings still require explicit review.

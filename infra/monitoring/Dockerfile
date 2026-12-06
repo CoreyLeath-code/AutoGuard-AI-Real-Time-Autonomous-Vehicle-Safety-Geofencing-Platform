@@ -14,6 +14,12 @@ COPY services/ services/
 COPY agents/ agents/
 COPY apps/ apps/
 RUN pip install --no-cache-dir ".[observability]" && useradd --create-home --uid 1000 appuser
+# The prebuilt runtime does not create environments or bootstrap pip.
+# Remove the actual unused ensurepip module and its embedded legacy wheels,
+# not just vulnerability metadata. Installed patched pip remains available.
+RUN python -m pip check \
+    && python -c "import ensurepip, pathlib, shutil; shutil.rmtree(pathlib.Path(ensurepip.__file__).parent)" \
+    && python -c "import importlib.util; assert importlib.util.find_spec('ensurepip') is None"
 USER appuser
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 EXPOSE 8000
