@@ -54,6 +54,7 @@ def test_role_separation_and_rate_limit(protected, telemetry_payload, monkeypatc
     monkeypatch.setattr("services.api.main.check_geofence", check)
     assert client.get("/metrics", headers=headers(prediction)).status_code == 403
     assert client.get("/metrics", headers=headers(monitoring)).status_code == 200
+
     def predict(token):
         return client.post("/predict", json=telemetry_payload, headers=headers(token))
 
@@ -129,7 +130,9 @@ def test_protected_lifespan_and_credential_redaction(
         )
         assert response.status_code == 200
         assert prediction not in response.text
-        assert prediction not in client.get("/metrics", headers=headers(monitoring)).text
+        assert (
+            prediction not in client.get("/metrics", headers=headers(monitoring)).text
+        )
     assert prediction not in caplog.text
     assert monitoring not in caplog.text
 
