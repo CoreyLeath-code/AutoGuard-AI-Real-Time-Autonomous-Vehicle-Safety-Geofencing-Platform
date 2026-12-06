@@ -13,7 +13,8 @@ Publish two distinct events and commit the first offset. Persist the
 second event but inject a failure before its offset commit. Verify that
 the durable SQLite journal contains both events and the real committed
 offset is still 1. Kill the broker, assert a publish fails without a
-successful acknowledgement, restart the same container, and publish a
+successful acknowledgement using a fresh client without cached metadata or
+buffered sends, restart the same container, and publish a
 duplicate of the pending event plus a new event. Reopen the journal
 and consume from the committed group offset. Require exact payload and
 ID equality with the three expected events and final offset 4.

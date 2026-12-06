@@ -146,13 +146,26 @@ def test_broker_interruption_and_replay(tmp_path):
         consumer = None
         report["committed_offset_before_outage"] = 1
 
+        # Close the acknowledged producer while the broker is healthy. A
+        # timed-out send on a warm producer can remain buffered after get()
+        # raises; flushing it while the broker is down is not a recovery test.
+        producer.close(timeout=15)
+        producer = None
         stopped = time.monotonic()
         docker("kill", BROKER)
-        # A producer must not report a successful acknowledgement while offline.
+        # Explicit version avoids startup version discovery on the dead broker.
+        # A fresh client has no cached topic metadata or outstanding sends.
+        producer = KafkaProducer(
+            bootstrap_servers=BOOTSTRAP,
+            api_version=(3, 9, 0),
+            acks="all",
+            max_block_ms=3000,
+            retries=0,
+        )
         with pytest.raises(KafkaError):
             publish(producer, after)
         report["offline_publish_failed"] = True
-        producer.close(timeout=0)
+        producer.close(timeout=15)
         producer = None
         restart = time.monotonic()
         docker("start", BROKER)
@@ -191,7 +204,7 @@ def test_broker_interruption_and_replay(tmp_path):
         if consumer is not None:
             consumer.close(autocommit=False)
         if producer is not None:
-            producer.close(timeout=0)
+            producer.close(timeout=15)
 
 
 def test_api_container_failure_under_concurrent_traffic():
