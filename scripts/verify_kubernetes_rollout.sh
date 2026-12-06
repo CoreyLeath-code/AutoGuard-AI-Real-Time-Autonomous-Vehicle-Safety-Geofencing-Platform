@@ -46,16 +46,30 @@ values=infra/helm/kind-ci-values.yaml
 
 check_release() {
   local expected_tag="$1"
+  # HPA-managed Deployments can start with one replica. Allow reconciliation
+  # and EndpointSlice propagation before checking the final ready contract.
+  local ready=false
+  for _ in $(seq 1 90); do
+    if kubectl -n "$namespace" get deployment "$release" -o json | jq -e \
+      --arg image "autoguard-ci:$expected_tag" \
+      '.spec.template.spec.containers[0].image == $image and
+       .status.observedGeneration == .metadata.generation and
+       .status.updatedReplicas == .spec.replicas and
+       .status.readyReplicas == .spec.replicas and
+       .status.replicas == .spec.replicas and .spec.replicas >= 2' >/dev/null &&
+       kubectl -n "$namespace" get endpointslices \
+       -l "kubernetes.io/service-name=$release" -o json | jq -e \
+       '[.items[].endpoints[] | select(.conditions.ready == true)] | length >= 2' >/dev/null; then
+      ready=true
+      break
+    fi
+    sleep 2
+  done
+  if [[ "$ready" != true ]]; then
+    echo "Deployment did not converge to ready replicas and service endpoints" >&2
+    return 1
+  fi
   kubectl -n "$namespace" rollout status deployment/"$release" --timeout=180s
-  kubectl -n "$namespace" get deployment "$release" -o json | jq -e \
-    --arg image "autoguard-ci:$expected_tag" \
-    '.spec.template.spec.containers[0].image == $image and
-     .status.observedGeneration == .metadata.generation and
-     .status.updatedReplicas == .spec.replicas and
-     .status.readyReplicas == .spec.replicas and .spec.replicas >= 2' >/dev/null
-  kubectl -n "$namespace" get endpointslices \
-    -l "kubernetes.io/service-name=$release" -o json | jq -e \
-    '[.items[].endpoints[] | select(.conditions.ready == true)] | length >= 2' >/dev/null
 
   # Reopen the port forward after each rollout; it is not a load-balancer test.
   kubectl -n "$namespace" port-forward --address 127.0.0.1 service/"$release" 18080:8000 \
