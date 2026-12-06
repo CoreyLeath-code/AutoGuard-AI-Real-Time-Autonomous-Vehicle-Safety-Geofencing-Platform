@@ -6,7 +6,6 @@ from uuid import UUID, uuid4
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-
 TOPIC = "vehicle_telemetry_v1"
 
 
