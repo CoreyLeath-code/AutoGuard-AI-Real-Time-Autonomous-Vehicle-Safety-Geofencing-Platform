@@ -2,13 +2,14 @@ import asyncio
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from pydantic import BaseModel, Field
 
 from .config import settings
 from .geofence import check_geofence
+from .security import SecurityPolicy, require_monitoring, require_prediction
 from .middleware import (
     GlobalExceptionMiddleware,
     RequestLoggingMiddleware,
@@ -27,6 +28,7 @@ configure_logging(settings.log_level)
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     """Expose readiness only while this process is accepting application traffic."""
+    application.state.security_policy = SecurityPolicy.from_environment()
     provider = create_provider()
     application.state.tracer_provider = provider
     application.state.accepting_traffic = True
@@ -48,6 +50,7 @@ app = FastAPI(
 # Keep import-time and test-client behavior deterministic when lifespan is not entered.
 app.state.accepting_traffic = True
 app.state.tracer_provider = None
+app.state.security_policy = SecurityPolicy.from_environment()
 
 # Register middleware (outermost first)
 app.add_middleware(GlobalExceptionMiddleware)
@@ -114,7 +117,12 @@ async def readiness():
 # ---------------------------------------------------------------------------
 
 
-@app.get("/metrics", response_class=PlainTextResponse, tags=["observability"])
+@app.get(
+    "/metrics",
+    response_class=PlainTextResponse,
+    tags=["observability"],
+    dependencies=[Depends(require_monitoring)],
+)
 async def metrics():
     """Expose Prometheus metrics for scraping by a Prometheus server."""
     return PlainTextResponse(
@@ -128,7 +136,12 @@ async def metrics():
 # ---------------------------------------------------------------------------
 
 
-@app.post("/predict", response_model=PredictionResponse, tags=["inference"])
+@app.post(
+    "/predict",
+    response_model=PredictionResponse,
+    tags=["inference"],
+    dependencies=[Depends(require_prediction)],
+)
 async def predict(body: TelemetryRequest, request: Request):
     """Evaluate synthetic telemetry against the configured offline radius.
 
