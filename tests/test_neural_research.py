@@ -28,7 +28,9 @@ def deterministic_cpu():
         torch.use_deterministic_algorithms(deterministic)
 
 
-@pytest.mark.parametrize("kind, shape", [("cnn", (16, 1, 28, 28)), ("lstm", (16, 8, 5))])
+@pytest.mark.parametrize(
+    "kind, shape", [("cnn", (16, 1, 28, 28)), ("lstm", (16, 8, 5))]
+)
 def test_dataset_contract(kind, shape):
     x, y = make_patterns(kind, 42, 16)
     repeated, labels = make_patterns(kind, 42, 16)

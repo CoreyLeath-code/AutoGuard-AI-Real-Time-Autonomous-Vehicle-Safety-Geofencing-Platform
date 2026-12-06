@@ -16,9 +16,7 @@ from .fatigue_lstm import DriverFatigueLSTM
 from .research_baseline import classification_metrics, dataset_digest
 
 
-def make_patterns(
-    kind: str, seed: int, count: int
-) -> tuple[np.ndarray, np.ndarray]:
+def make_patterns(kind: str, seed: int, count: int) -> tuple[np.ndarray, np.ndarray]:
     if count < 2:
         raise ValueError("At least two samples are required")
     rng = np.random.default_rng(seed)
