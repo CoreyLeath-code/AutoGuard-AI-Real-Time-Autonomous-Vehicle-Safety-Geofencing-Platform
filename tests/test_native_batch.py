@@ -32,9 +32,7 @@ def backend(request):
     return result
 
 
-@pytest.mark.parametrize(
-    "point", [(91, 0), (0, 181), (math.nan, 0), (0, math.inf)]
-)
+@pytest.mark.parametrize("point", [(91, 0), (0, 181), (math.nan, 0), (0, math.inf)])
 def test_invalid_coordinates(backend, point):
     with pytest.raises(ValueError):
         backend.distances([point], (0, 0))

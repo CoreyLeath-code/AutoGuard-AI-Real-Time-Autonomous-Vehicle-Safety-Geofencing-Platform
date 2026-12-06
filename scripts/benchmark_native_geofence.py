@@ -21,9 +21,7 @@ def benchmark(library: Path, commit: str) -> dict[str, Any]:
     rng = np.random.default_rng(42)
     points = [
         (float(lat), float(lon))
-        for lat, lon in zip(
-            rng.uniform(-90, 90, 10000), rng.uniform(-180, 180, 10000)
-        )
+        for lat, lon in zip(rng.uniform(-90, 90, 10000), rng.uniform(-180, 180, 10000))
     ]
     center = (40.0, -83.0)
     rows: list[dict[str, Any]] = []
@@ -46,8 +44,7 @@ def benchmark(library: Path, commit: str) -> dict[str, Any]:
                 "batch_size": count,
                 "max_absolute_error_m": max_error,
                 "median_ms": {
-                    name: statistics.median(values)
-                    for name, values in timings.items()
+                    name: statistics.median(values) for name, values in timings.items()
                 },
                 "samples_ms": timings,
             }
