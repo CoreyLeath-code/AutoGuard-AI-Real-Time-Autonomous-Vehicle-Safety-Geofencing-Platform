@@ -10,12 +10,12 @@ from typing import Any
 
 import numpy as np
 
-from libs.geofence.native_batch import RadiusBatch
+from libs.geofence.native_batch import CudaRadiusBatch, RadiusBatch
 
 
-def benchmark(library: Path, commit: str) -> dict[str, Any]:
-    native = RadiusBatch(library)
-    if native.backend != "cpp":
+def benchmark(library: Path, commit: str, cuda: bool = False) -> dict[str, Any]:
+    native = CudaRadiusBatch(library) if cuda else RadiusBatch(library)
+    if native.backend != ("cuda" if cuda else "cpp"):
         raise RuntimeError(native.fallback_reason)
     python = RadiusBatch()
     rng = np.random.default_rng(42)
@@ -32,7 +32,7 @@ def benchmark(library: Path, commit: str) -> dict[str, Any]:
         max_error = max(abs(a - b) for a, b in zip(actual, expected))
         if max_error > 0.001:
             raise RuntimeError("Native and Python parity failed")
-        timings: dict[str, list[float]] = {"python": [], "cpp": []}
+        timings: dict[str, list[float]] = {"python": [], native.backend: []}
         for _ in range(15):
             for backend in (python, native):
                 start = time.perf_counter_ns()
@@ -66,10 +66,11 @@ def benchmark(library: Path, commit: str) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", required=True, type=Path)
+    parser.add_argument("--cuda", action="store_true")
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    report = benchmark(args.library, args.commit)
+    report = benchmark(args.library, args.commit, args.cuda)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",

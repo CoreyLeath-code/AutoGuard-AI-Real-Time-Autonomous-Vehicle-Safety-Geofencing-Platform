@@ -77,6 +77,8 @@ The [scenario verification harness](docs/SCENARIO_VERIFICATION.md) exercises pre
 
 The [native radius research backend](docs/NATIVE_RADIUS_RESEARCH.md) adds an optional C++17 batch distance implementation, explicit Python fallback, numerical parity tests and measured microbenchmark artifacts. It is independent of the API and does not establish CUDA or vehicle-safety validation.
 
+The optional [CUDA research backend](docs/CUDA_RESEARCH.md) adds a GPU radius batch path, explicit CPU fallback and a hardware-dependent parity and benchmark harness. GPU verification is not established by ordinary CPU CI.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.
