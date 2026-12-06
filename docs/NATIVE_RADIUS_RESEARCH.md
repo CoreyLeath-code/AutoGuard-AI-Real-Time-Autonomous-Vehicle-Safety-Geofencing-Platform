@@ -32,12 +32,17 @@ loading are outside the timed region. The report preserves individual
 samples, medians, parity error, environment, compiler and source revision.
 No performance threshold or claimed speedup is used.
 
+## Near-antipodal parity
+
+Near the antipode the original Haversine formula amplifies rounding differences.
+The adapter recomputes distances within 10 km of the antipode using the original
+Python reference, preserving its numerical contract rather than claiming a new
+accuracy guarantee. Regressions include the nearly antipodal review example.
+
 ## Remaining scope
 
-This is CPU-only validation. Existing CUDA polygon code is a different,
-unverified planar geometry experiment, not a GPU equivalent of the
-radius backend. CUDA kernel correction, actual GPU execution, CPU/GPU
-parity and GPU transfer-inclusive benchmarking require separate work
-and compatible hardware. The separate legacy risk-engine C++ stub is
+The standard CI remains CPU-only. See [CUDA research](CUDA_RESEARCH.md)
+for the optional GPU radius backend and separate experimental planar kernel.
+Actual GPU parity and benchmarks require compatible hardware. The separate legacy risk-engine C++ stub is
 not built or validated by this workflow. None of these experiments
 establish safety, production latency or vehicle-control readiness.

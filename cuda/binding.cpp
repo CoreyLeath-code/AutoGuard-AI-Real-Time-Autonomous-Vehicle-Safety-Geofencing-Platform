@@ -1,148 +1,53 @@
+// Experimental planar polygon kernel binding; separate from radius geometry.
 #include <torch/extension.h>
+#include <ATen/cuda/CUDAContext.h>
+#include <c10/cuda/CUDAGuard.h>
 #include <cuda_runtime.h>
-#include <vector>
+#include <limits>
 
-// Forward declaration of CUDA kernel wrapper
 extern "C" cudaError_t launchGeofenceKernel(
-    const float* vehicle_coords_d,
-    const float* polygon_vertices_d,
-    const int vertex_count,
-    const int vehicle_count,
-    bool* output_mask_d,
-    cudaStream_t stream);
+    const float*, const float*, int, int, bool*, cudaStream_t);
 
-/**
- * @brief PyTorch C++ binding for geofence kernel
- * 
- * Validates input tensors, manages memory transfers, and launches CUDA operations
- * with stream support for asynchronous execution.
- * 
- * @param vehicle_coords Tensor [N, 2] of vehicle coordinates (float32)
- * @param polygon_vertices Tensor [M, 2] of polygon vertices (float32)
- * @param stream_id Optional CUDA stream ID for async execution (default: 0 = default stream)
- * @return Boolean mask tensor [N] indicating geofence violations
- */
 torch::Tensor geofence_pip_cuda(
-    torch::Tensor vehicle_coords,
-    torch::Tensor polygon_vertices,
-    const int64_t stream_id = 0)
-{
-    // Input validation
-    TORCH_CHECK(vehicle_coords.is_cuda(), "vehicle_coords must be a CUDA tensor");
-    TORCH_CHECK(polygon_vertices.is_cuda(), "polygon_vertices must be a CUDA tensor");
-    TORCH_CHECK(vehicle_coords.dtype() == torch::kFloat32, "vehicle_coords must be float32");
-    TORCH_CHECK(polygon_vertices.dtype() == torch::kFloat32, "polygon_vertices must be float32");
-    TORCH_CHECK(vehicle_coords.is_contiguous(), "vehicle_coords must be contiguous");
-    TORCH_CHECK(polygon_vertices.is_contiguous(), "polygon_vertices must be contiguous");
-    TORCH_CHECK(vehicle_coords.size(1) == 2, "vehicle_coords must have shape [N, 2]");
-    TORCH_CHECK(polygon_vertices.size(1) == 2, "polygon_vertices must have shape [M, 2]");
-    
-    int vehicle_count = vehicle_coords.size(0);
-    int vertex_count = polygon_vertices.size(0);
-    
-    // Create output tensor for boolean mask
-    torch::Tensor output_mask = torch::zeros(
-        {vehicle_count},
-        torch::TensorOptions()
-            .dtype(torch::kBool)
-            .device(vehicle_coords.device())
-    );
-    
-    // Get device pointers
-    float* vehicle_coords_d = vehicle_coords.data_ptr<float>();
-    float* polygon_vertices_d = polygon_vertices.data_ptr<float>();
-    bool* output_mask_d = output_mask.data_ptr<bool>();
-    
-    // Get CUDA stream (user-provided or default)
-    cudaStream_t stream = (stream_id == 0) ? nullptr : reinterpret_cast<cudaStream_t>(stream_id);
-    
-    // Launch kernel asynchronously
-    cudaError_t err = launchGeofenceKernel(
-        vehicle_coords_d,
-        polygon_vertices_d,
-        vertex_count,
-        vehicle_count,
-        output_mask_d,
-        stream);
-    
-    // Check for kernel launch errors
-    TORCH_CHECK(err == cudaSuccess, "CUDA kernel launch failed: ", cudaGetErrorString(err));
-    
-    return output_mask;
+    torch::Tensor points, torch::Tensor vertices, int64_t stream_id = 0) {
+    TORCH_CHECK(points.is_cuda() && vertices.is_cuda(), "CUDA tensors required");
+    TORCH_CHECK(points.device() == vertices.device(), "Same CUDA device required");
+    TORCH_CHECK(points.dtype() == torch::kFloat32 && vertices.dtype() == torch::kFloat32,
+                "float32 tensors required");
+    TORCH_CHECK(points.is_contiguous() && vertices.is_contiguous(), "Contiguous tensors required");
+    TORCH_CHECK(points.dim() == 2 && points.size(1) == 2, "points must have shape [N, 2]");
+    TORCH_CHECK(vertices.dim() == 2 && vertices.size(1) == 2, "vertices must have shape [M, 2]");
+    TORCH_CHECK(vertices.size(0) >= 3 && vertices.size(0) <= std::numeric_limits<int>::max()/2,
+                "Invalid vertex count");
+    TORCH_CHECK(points.size(0) <= std::numeric_limits<int>::max()/2, "Too many points");
+    TORCH_CHECK(stream_id == 0, "Use the current PyTorch CUDA stream instead of a raw stream handle");
+    c10::cuda::CUDAGuard guard(points.device());
+    auto output = torch::empty({points.size(0)}, points.options().dtype(torch::kBool));
+    auto stream = at::cuda::getCurrentCUDAStream(points.get_device());
+    auto error = launchGeofenceKernel(
+        points.data_ptr<float>(), vertices.data_ptr<float>(),
+        static_cast<int>(vertices.size(0)), static_cast<int>(points.size(0)),
+        output.data_ptr<bool>(), stream.stream());
+    TORCH_CHECK(error == cudaSuccess, "CUDA launch failed: ", cudaGetErrorString(error));
+    return output;
 }
 
-/**
- * @brief PyTorch C++ binding with stream synchronization
- * 
- * Allows explicit synchronization before Python code continues.
- * Useful when you need to ensure GPU operations complete before accessing results.
- * 
- * @param vehicle_coords Tensor [N, 2] of vehicle coordinates (float32)
- * @param polygon_vertices Tensor [M, 2] of polygon vertices (float32)
- * @param sync If true, synchronize the device after kernel launch
- * @return Boolean mask tensor [N] indicating geofence violations
- */
 torch::Tensor geofence_pip_cuda_sync(
-    torch::Tensor vehicle_coords,
-    torch::Tensor polygon_vertices,
-    const bool sync = false)
-{
-    // Validate inputs (same as above)
-    TORCH_CHECK(vehicle_coords.is_cuda(), "vehicle_coords must be a CUDA tensor");
-    TORCH_CHECK(polygon_vertices.is_cuda(), "polygon_vertices must be a CUDA tensor");
-    TORCH_CHECK(vehicle_coords.dtype() == torch::kFloat32, "vehicle_coords must be float32");
-    TORCH_CHECK(polygon_vertices.dtype() == torch::kFloat32, "polygon_vertices must be float32");
-    TORCH_CHECK(vehicle_coords.is_contiguous(), "vehicle_coords must be contiguous");
-    TORCH_CHECK(polygon_vertices.is_contiguous(), "polygon_vertices must be contiguous");
-    TORCH_CHECK(vehicle_coords.size(1) == 2, "vehicle_coords must have shape [N, 2]");
-    TORCH_CHECK(polygon_vertices.size(1) == 2, "polygon_vertices must have shape [M, 2]");
-    
-    int vehicle_count = vehicle_coords.size(0);
-    int vertex_count = polygon_vertices.size(0);
-    
-    // Create output tensor
-    torch::Tensor output_mask = torch::zeros(
-        {vehicle_count},
-        torch::TensorOptions()
-            .dtype(torch::kBool)
-            .device(vehicle_coords.device())
-    );
-    
-    // Get device pointers
-    float* vehicle_coords_d = vehicle_coords.data_ptr<float>();
-    float* polygon_vertices_d = polygon_vertices.data_ptr<float>();
-    bool* output_mask_d = output_mask.data_ptr<bool>();
-    
-    // Launch kernel on default stream
-    cudaError_t err = launchGeofenceKernel(
-        vehicle_coords_d,
-        polygon_vertices_d,
-        vertex_count,
-        vehicle_count,
-        output_mask_d,
-        nullptr);  // Default stream
-    
-    TORCH_CHECK(err == cudaSuccess, "CUDA kernel launch failed: ", cudaGetErrorString(err));
-    
-    // Optional synchronization
+    torch::Tensor points, torch::Tensor vertices, bool sync = false) {
+    auto output = geofence_pip_cuda(points, vertices);
     if (sync) {
-        cudaDeviceSynchronize();
+        c10::cuda::CUDAGuard guard(points.device());
+        auto error = cudaStreamSynchronize(at::cuda::getCurrentCUDAStream(points.get_device()).stream());
+        TORCH_CHECK(error == cudaSuccess, "CUDA synchronization failed: ", cudaGetErrorString(error));
     }
-    
-    return output_mask;
+    return output;
 }
 
-// PyTorch module binding
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("geofence_pip_cuda", &geofence_pip_cuda,
-        "Point-in-Polygon geofence verification (async, stream-enabled)",
-        torch::pybind11_module_arg("vehicle_coords"),
-        torch::pybind11_module_arg("polygon_vertices"),
-        pybind11::arg("stream_id") = 0);
-    
+          pybind11::arg("vehicle_coords"), pybind11::arg("polygon_vertices"),
+          pybind11::arg("stream_id") = 0);
     m.def("geofence_pip_cuda_sync", &geofence_pip_cuda_sync,
-        "Point-in-Polygon geofence verification (with optional sync)",
-        torch::pybind11_module_arg("vehicle_coords"),
-        torch::pybind11_module_arg("polygon_vertices"),
-        pybind11::arg("sync") = false);
+          pybind11::arg("vehicle_coords"), pybind11::arg("polygon_vertices"),
+          pybind11::arg("sync") = false);
 }

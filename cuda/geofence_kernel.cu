@@ -1,6 +1,7 @@
 #include <cuda_runtime.h>
 #include <device_launch_parameters.h>
 #include <math.h>
+#include <stdio.h>
 
 // Shared memory configuration: 48KB per block (768 vertices @ 8 bytes per coord pair)
 // Adjust based on your target GPU (Maxwell/Pascal: 48KB, Volta+: 96KB)
@@ -51,7 +52,8 @@ __device__ inline bool pointInPolygonRayCast(
             float x_intersect_dy = __fmaf(py - y1, dx, x1 * dy);  // FMA: fused multiply-add
             
             // Ray extends to the right (x >= px), so check if intersection is to the right
-            if (px * dy < x_intersect_dy) {
+            if ((dy > 0.0f && px * dy < x_intersect_dy) ||
+                (dy < 0.0f && px * dy > x_intersect_dy)) {
                 crossings++;
             }
         }
@@ -88,6 +90,8 @@ __global__ void geofenceKernel(
     
     int vehicle_idx = blockIdx.x * blockDim.x + threadIdx.x;
     
+    const bool cache = vertex_count <= MAX_SHARED_VERTICES;
+    if (cache) {
     // Shared memory initialization: all threads cooperatively load vertices
     // Coalesce global memory reads
     int vertices_per_thread = (2 * vertex_count + blockDim.x - 1) / blockDim.x;
@@ -101,6 +105,8 @@ __global__ void geofenceKernel(
     }
     
     __syncthreads();
+    }
+    const float* vertices = cache ? shared_vertices : polygon_vertices;
     
     // Boundary check: prevent out-of-bounds vehicle access
     if (vehicle_idx < vehicle_count) {
@@ -109,7 +115,7 @@ __global__ void geofenceKernel(
         float py = vehicle_coords[2 * vehicle_idx + 1];
         
         // Perform point-in-polygon test using shared memory vertices
-        bool inside = pointInPolygonRayCast(px, py, shared_vertices, vertex_count);
+        bool inside = pointInPolygonRayCast(px, py, vertices, vertex_count);
         
         // Write result (non-coalesced writes acceptable for boolean mask)
         output_mask[vehicle_idx] = inside;
@@ -137,7 +143,9 @@ extern "C" cudaError_t launchGeofenceKernel(
 {
     // Optimal block size for modern GPUs (Turing/Ampere: 256 threads)
     const int BLOCK_SIZE = 256;
-    const int GRID_SIZE = (vehicle_count + BLOCK_SIZE - 1) / BLOCK_SIZE;
+    if (vertex_count < 3 || vertex_count > 1073741823 || vehicle_count < 0) return cudaErrorInvalidValue;
+    if (vehicle_count == 0) return cudaSuccess;
+    const int GRID_SIZE = (vehicle_count - 1) / BLOCK_SIZE + 1;
     
     // Shared memory size: store polygon vertices
     // Each vertex: 2 floats = 8 bytes

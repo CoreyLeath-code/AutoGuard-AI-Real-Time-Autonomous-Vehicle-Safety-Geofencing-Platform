@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from libs.geofence.native_batch import RadiusBatch
+from libs.geofence.native_batch import CudaRadiusBatch, RadiusBatch
 
 
 def test_python_fallback_and_missing_library(tmp_path):
@@ -20,10 +20,17 @@ def test_python_fallback_and_missing_library(tmp_path):
     assert fallback.distances([], (0, 0)) == []
 
 
-@pytest.fixture(params=["python", "cpp"])
+@pytest.fixture(params=["python", "cpp", "cuda"])
 def backend(request):
     if request.param == "python":
         return RadiusBatch()
+    if request.param == "cuda":
+        path = os.getenv("AUTOGUARD_CUDA_TEST_LIBRARY")
+        if not path:
+            pytest.skip("CUDA runtime library not supplied")
+        result = CudaRadiusBatch(Path(path))
+        assert result.backend == "cuda", result.fallback_reason
+        return result
     path = os.getenv("AUTOGUARD_NATIVE_TEST_LIBRARY")
     if not path:
         pytest.skip("Compiled native library not supplied")
@@ -60,3 +67,19 @@ def test_native_error_is_not_silently_swallowed():
     backend._function = lambda *args: 1
     with pytest.raises(RuntimeError, match="Native radius"):
         backend.distances([(0, 0)], (0, 0))
+
+
+def test_nearly_antipodal_parity(backend):
+    center = (5.0, 0.0)
+    points = [(-5.0, 180.0), (-4.99999, 179.99999), (-5.00001, -179.99999)]
+    expected = RadiusBatch().distances(points, center)
+    np.testing.assert_allclose(
+        backend.distances(points, center), expected, atol=0.001, rtol=0
+    )
+
+
+def test_cuda_missing_library_fallback(tmp_path):
+    backend = CudaRadiusBatch(tmp_path / "missing.so")
+    assert backend.backend == "python"
+    assert backend.fallback_reason == "CUDA library could not be loaded"
+    assert backend.distances([(0, 0)], (0, 0)) == [0.0]
