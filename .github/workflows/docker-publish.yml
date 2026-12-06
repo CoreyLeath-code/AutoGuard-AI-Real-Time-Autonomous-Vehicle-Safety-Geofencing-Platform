@@ -18,6 +18,21 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Verify tag matches package version
+        run: |
+          python3 - <<'PY'
+          import os
+          import tomllib
+          with open("pyproject.toml", "rb") as stream:
+              version = tomllib.load(stream)["project"]["version"]
+          if os.environ["GITHUB_REF_NAME"] != f"v{version}":
+              raise SystemExit("Tag does not match package version")
+          PY
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -35,7 +50,7 @@ jobs:
           context: .
           file: Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-api:${{ github.ref_name }},${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-api:latest
+          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-api:${{ github.ref_name }}
           cache-from: type=gha,scope=autoguard-api
           cache-to: type=gha,mode=max,scope=autoguard-api
 
@@ -45,7 +60,7 @@ jobs:
           context: .
           file: apps/dashboard/Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-dashboard:${{ github.ref_name }},${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-dashboard:latest
+          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-dashboard:${{ github.ref_name }}
           cache-from: type=gha,scope=autoguard-dashboard
           cache-to: type=gha,mode=max,scope=autoguard-dashboard
 

@@ -48,7 +48,7 @@ async def lifespan(application: FastAPI):
 app = FastAPI(
     title="AutoGuard AI",
     description="Geofence prototype and telemetry API",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 # Keep import-time and test-client behavior deterministic when lifespan is not entered.

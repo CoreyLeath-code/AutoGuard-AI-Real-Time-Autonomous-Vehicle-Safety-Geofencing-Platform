@@ -1,11 +1,11 @@
-FROM python:3.15-slim
+FROM python:3.11-slim
 
 WORKDIR /app
 
 # Install dependencies
 RUN pip install --no-cache-dir \
-    streamlit>=1.34.0 \
-    requests>=2.31.0
+    "streamlit>=1.35,<2" \
+    "requests>=2.31,<3"
 
 # Copy application source
 COPY apps/ apps/

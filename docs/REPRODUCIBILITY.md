@@ -6,7 +6,7 @@ This document describes how to reproduce package and repository checks. Passing 
 
 ## Supported release contract
 
-- Package: `autoguard-ai` version `0.1.0`
+- Package: `autoguard-ai`; candidate version `0.2.0` (see [release preparation](RELEASE_PREPARATION.md))
 - Supported Python: 3.11 and 3.12
 - Release source: an immutable GitHub tag beginning with `v`
 - Release artifacts: source distribution, wheel, `SHA256SUMS`, JUnit XML, coverage XML, and GitHub build provenance attestation
@@ -17,7 +17,7 @@ This document describes how to reproduce package and repository checks. Passing 
 ```bash
 git clone https://github.com/CoreyLeath-code/AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform.git
 cd AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform
-git checkout v0.1.0
+git checkout main  # or the exact reviewed release commit
 python3.11 -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
@@ -35,7 +35,7 @@ On Windows PowerShell, replace `sha256sum dist/*` with:
 Get-FileHash dist\* -Algorithm SHA256
 ```
 
-## Local validation record
+## Historical local validation record (v0.1.0 era)
 
 The release hardening change was validated on 2026-08-21 from a clean virtual environment using Python 3.12.13 on Windows. The package-level checks use the same commands as the release workflow, except that GitHub Actions runs its release gate on Ubuntu with Python 3.11.
 

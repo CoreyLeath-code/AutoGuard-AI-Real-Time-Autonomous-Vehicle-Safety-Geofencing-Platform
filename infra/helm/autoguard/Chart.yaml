@@ -1,9 +1,9 @@
 apiVersion: v2
 name: autoguard
-description: AutoGuard AI – Real-Time Autonomous Vehicle Safety & Geofencing Platform
+description: AutoGuard-AI simulation and telemetry research API
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.2.0
+appVersion: "0.2.0"
 keywords:
   - autonomous-vehicles
   - geofencing
@@ -12,4 +12,4 @@ keywords:
 home: https://github.com/CoreyLeath-code/AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform
 maintainers:
   - name: AutoGuard Team
-    email: autoguard@example.com
+    url: https://github.com/CoreyLeath-code

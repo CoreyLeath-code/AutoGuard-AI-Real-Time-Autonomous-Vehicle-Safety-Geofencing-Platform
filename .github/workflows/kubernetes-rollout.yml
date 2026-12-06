@@ -31,8 +31,8 @@ jobs:
           version: "v3.17.3"
       - name: Build two CPU image revisions from the checked-out source
         run: |
-          docker build -f infra/monitoring/Dockerfile --label org.opencontainers.image.revision="$(git rev-parse HEAD)-one" -t autoguard-ci:revision-one .
-          docker build -f infra/monitoring/Dockerfile --label org.opencontainers.image.revision="$(git rev-parse HEAD)-two" -t autoguard-ci:revision-two .
+          docker build -f Dockerfile --label org.opencontainers.image.revision="$(git rev-parse HEAD)-one" -t autoguard-ci:revision-one .
+          docker build -f Dockerfile --label org.opencontainers.image.revision="$(git rev-parse HEAD)-two" -t autoguard-ci:revision-two .
           mkdir -p "$EVIDENCE_DIR"
           docker image inspect --format '{{.Id}}' autoguard-ci:revision-one autoguard-ci:revision-two > "$EVIDENCE_DIR/image-ids.txt"
       - name: Install kind

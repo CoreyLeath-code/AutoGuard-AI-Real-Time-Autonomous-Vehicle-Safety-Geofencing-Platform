@@ -24,7 +24,7 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install ".[test,streaming]"
       - name: Build local CPU image
-        run: docker build -f infra/monitoring/Dockerfile -t autoguard-resilience:ci .
+        run: docker build -f Dockerfile -t autoguard-resilience:ci .
       - name: Run isolated failure experiments
         env:
           AUTOGUARD_RESILIENCE_TEST: "1"
