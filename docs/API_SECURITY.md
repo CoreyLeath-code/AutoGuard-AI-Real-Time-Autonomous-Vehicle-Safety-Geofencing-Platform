@@ -49,8 +49,44 @@ Compose environment remain local-mode demonstrations. Protected-mode
 Prometheus scraping needs its separate monitoring token configured via a
 secret-backed authorization.credentials_file. No credentials are bundled.
 
-Phase 7B will address request-size/validation hardening, protected deployment
-configuration, secret rotation guidance, dependency/CI supply-chain controls,
-and expanded adversarial tests. Network TLS, identity provider integration,
-distributed admission and live deployment verification remain outstanding.
-No vehicle-control or safety authorization is provided.
+## Phase 7B — Request and deployment hardening
+
+POST /predict accepts at most 16 KiB, counting the actual ASGI body even
+without Content-Length. Invalid or mismatched lengths return 400, oversize
+returns 413, unsupported content encoding returns 415 and body read timeout
+returns 408. The middleware buffers only the bounded body before parsing.
+Prediction validation rejects extra fields, nonfinite numbers, coerced
+numeric strings/booleans and vehicle identifiers over 128 characters.
+Validation responses are generic 422 errors without echoing payload data.
+These controls do not replace upstream connection/header limits, request
+timeouts, concurrency limits or DDoS protection.
+
+For mounted secrets, set AUTOGUARD_PREDICTION_KEY_SHA256_FILE and
+AUTOGUARD_MONITORING_KEY_SHA256_FILE to files containing only the respective
+64-character digests. Do not configure both nonempty direct and file
+sources for one role. Missing or malformed files fail startup. Raw tokens
+remain in caller secret stores. Never log them or place them in chart values.
+
+For rotation, generate a new random token and digest, update the API secret
+and caller secret through an approved secret manager, restart the API,
+verify old-token rejection and new-token acceptance, then retire the old
+credential. Schedule a coordinated maintenance window: mixed old/new
+replicas can reject requests during rolling rotation. No zero-downtime
+overlap or centralized revocation is implemented.
+
+The Helm chart now defaults to no ingress. Protected mode mounts an existing
+Secret with keys prediction and monitoring as read-only digest files. Set
+apiSecurity.protected=true and apiSecurity.digestSecretName to that Secret;
+use a new image built from this revision or later (the old release image
+does not enforce these controls). Ingress requires protected mode and TLS
+configuration at render time. TLS termination and cluster network controls
+still require deployment verification. Protected Prometheus scraping needs
+a separate raw monitoring token configured securely, not the digest.
+
+The advanced security workflow runs adversarial API tests, audits the
+installed test and observability dependency environment and validates
+positive and negative Helm rendering. Core and tracing checkout steps
+no longer retain Git credentials. Full dependency locking, immutable
+action and image digest pinning, production TLS, identity provider
+integration, distributed admission and live cloud deployment remain
+outstanding. No vehicle-control or safety authorization is provided.

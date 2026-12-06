@@ -38,6 +38,16 @@ spec:
               containerPort: 50051
               protocol: TCP
           env:
+            {{- if .Values.apiSecurity.protected }}
+            - name: AUTOGUARD_API_MODE
+              value: protected
+            - name: AUTOGUARD_PREDICTION_KEY_SHA256_FILE
+              value: /run/autoguard-credentials/prediction
+            - name: AUTOGUARD_MONITORING_KEY_SHA256_FILE
+              value: /run/autoguard-credentials/monitoring
+            - name: AUTOGUARD_PREDICTION_RPM
+              value: {{ .Values.apiSecurity.predictionRpm | quote }}
+            {{- end }}
             {{- range $key, $val := .Values.env }}
             - name: {{ $key }}
               value: {{ $val | quote }}
@@ -61,9 +71,25 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
+            {{- if .Values.apiSecurity.protected }}
+            - name: api-digests
+              mountPath: /run/autoguard-credentials
+              readOnly: true
+            {{- end }}
             - name: tmp
               mountPath: /tmp
       volumes:
+        {{- if .Values.apiSecurity.protected }}
+        - name: api-digests
+          secret:
+            secretName: {{ required "apiSecurity.digestSecretName is required in protected mode" .Values.apiSecurity.digestSecretName | quote }}
+            defaultMode: 288
+            items:
+              - key: prediction
+                path: prediction
+              - key: monitoring
+                path: monitoring
+        {{- end }}
         - name: tmp
           emptyDir: {}
       {{- with .Values.nodeSelector }}

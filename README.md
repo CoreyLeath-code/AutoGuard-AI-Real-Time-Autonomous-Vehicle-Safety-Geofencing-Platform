@@ -85,7 +85,7 @@ See [observability and SRE](docs/OBSERVABILITY_SRE.md) for bounded HTTP metrics,
 
 ## API security
 
-See [API security](docs/API_SECURITY.md) for opt-in protected mode, distinct prediction and monitoring credentials, per-process admission limits and regression tests. Default local mode is unauthenticated and must remain isolated; protected mode is not a substitute for TLS or centralized identity management.
+See [API security](docs/API_SECURITY.md) for opt-in protected mode, distinct prediction and monitoring credentials, per-process admission limits and regression tests. Default local mode is unauthenticated and must remain isolated. Request body limits, sanitized validation errors, mounted digest files and protected Helm configuration add defense in depth; protected mode is not a substitute for verified TLS or centralized identity management.
 
 ## Installable package
 

@@ -1,0 +1,13 @@
+{{- if and .Values.ingress.enabled (not .Values.apiSecurity.protected) }}
+{{- fail "Ingress requires apiSecurity.protected=true" }}
+{{- end }}
+{{- if and .Values.ingress.enabled (not .Values.ingress.tls) }}
+{{- fail "Ingress requires TLS configuration" }}
+{{- end }}
+{{- if .Values.apiSecurity.protected }}
+{{- range $key := list "AUTOGUARD_API_MODE" "AUTOGUARD_PREDICTION_KEY_SHA256" "AUTOGUARD_MONITORING_KEY_SHA256" "AUTOGUARD_PREDICTION_KEY_SHA256_FILE" "AUTOGUARD_MONITORING_KEY_SHA256_FILE" "AUTOGUARD_PREDICTION_RPM" }}
+{{- if hasKey $.Values.env $key }}
+{{- fail (printf "Configure %s through apiSecurity, not env" $key) }}
+{{- end }}
+{{- end }}
+{{- end }}

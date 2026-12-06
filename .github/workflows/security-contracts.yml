@@ -1,0 +1,37 @@
+name: Advanced API security contracts
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: Adversarial API and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install ".[test,observability]" pip-audit
+      - run: python -m pip check
+      - run: python -m pip_audit
+      - run: PYTHONPATH=. pytest -q tests/test_api_security.py tests/test_request_hardening.py
+      - name: Verify chart protection contract
+        run: |
+          helm lint infra/helm/autoguard
+          helm template demo infra/helm/autoguard --set apiSecurity.protected=true --set apiSecurity.digestSecretName=synthetic-digests > /tmp/protected.yaml
+          grep -q 'mountPath: /run/autoguard-credentials' /tmp/protected.yaml
+          grep -q 'secretName: "synthetic-digests"' /tmp/protected.yaml
+          if helm template demo infra/helm/autoguard --set ingress.enabled=true > /tmp/unsafe.yaml 2>&1; then exit 1; fi
+          grep -q 'Ingress requires apiSecurity.protected=true' /tmp/unsafe.yaml
+          if helm template demo infra/helm/autoguard --set apiSecurity.protected=true > /tmp/missing.yaml 2>&1; then exit 1; fi
+          grep -q 'apiSecurity.digestSecretName is required' /tmp/missing.yaml
