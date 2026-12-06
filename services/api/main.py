@@ -122,10 +122,9 @@ async def metrics():
 
 @app.post("/predict", response_model=PredictionResponse, tags=["inference"])
 async def predict(body: TelemetryRequest):
-    """Validate vehicle telemetry against the active geofence and run inference.
+    """Evaluate synthetic telemetry against the configured offline radius.
 
-    The geofence check is I/O-bound (external HTTP call) and is offloaded to a
-    thread-pool executor so the async event loop is never blocked.
+    This is a simulation predicate, not a vehicle-control interface.
     """
     start_time = time.perf_counter()
     request_counter.inc()
