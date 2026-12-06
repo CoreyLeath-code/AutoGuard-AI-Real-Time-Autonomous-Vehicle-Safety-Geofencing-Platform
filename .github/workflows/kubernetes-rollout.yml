@@ -5,6 +5,7 @@ on:
     branches: [main, master]
   push:
     branches: [main, master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,12 +16,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      KUBECONFIG: ${{ runner.temp }}/autoguard-kind.config
       EVIDENCE_DIR: ${{ github.workspace }}/research-artifacts/kubernetes
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Set isolated kubeconfig path
+        run: echo "KUBECONFIG=$RUNNER_TEMP/autoguard-kind.config" >> "$GITHUB_ENV"
+      - uses: azure/setup-kubectl@v5
+        with:
+          version: "v1.32.2"
+      - uses: azure/setup-helm@v5
+        with:
+          version: "v3.17.3"
       - name: Build two CPU image revisions from the checked-out source
         run: |
           docker build -f infra/monitoring/Dockerfile --label org.opencontainers.image.revision="$(git rev-parse HEAD)-one" -t autoguard-ci:revision-one .

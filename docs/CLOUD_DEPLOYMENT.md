@@ -79,3 +79,9 @@ image is tested, not the separately published CUDA image. No AWS resources
 are created. Live EKS access, cloud TLS, verified network policy, production
 image promotion and GPU validation remain outstanding. CI must pass before
 claiming the local rollout experiment succeeded.
+
+The first merged rollout workflow did not register a CI run. The follow-up
+moves runner-specific paths into a step, sets explicit kubectl/Helm versions,
+and waits for HPA reconciliation and ready endpoints with a bounded retry.
+A successful registered rollout job is required before marking Phase 8B
+validated; green unrelated workflows do not satisfy this prerequisite.
