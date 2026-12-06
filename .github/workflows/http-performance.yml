@@ -1,0 +1,72 @@
+name: HTTP performance regression
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Concurrent protected HTTP benchmark and regression budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install ".[test]"
+      - run: PYTHONPATH=. pytest -q tests/test_http_benchmark.py
+      - name: Build isolated CPU image
+        run: docker build -f infra/monitoring/Dockerfile -t autoguard-perf:ci .
+      - name: Run protected API benchmark
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'docker rm -f autoguard-perf >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          python - "$work" <<'PY'
+          import hashlib
+          import pathlib
+          import secrets
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          for role in ("prediction", "monitoring"):
+              token = secrets.token_urlsafe(32)
+              (root / (role + ".token")).write_text(token)
+              (root / (role + ".digest")).write_text(hashlib.sha256(token.encode()).hexdigest())
+          PY
+          docker run -d --name autoguard-perf --cpus=2 --memory=1g \
+            -p 127.0.0.1:18081:8000 \
+            -e AUTOGUARD_API_MODE=protected \
+            -e AUTOGUARD_PREDICTION_RPM=100000 \
+            -e AUTOGUARD_PREDICTION_KEY_SHA256="$(cat "$work/prediction.digest")" \
+            -e AUTOGUARD_MONITORING_KEY_SHA256="$(cat "$work/monitoring.digest")" \
+            -e AUTOGUARD_TRACING=0 autoguard-perf:ci
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18081/health/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS --max-time 2 http://127.0.0.1:18081/health/ready
+          mkdir -p research-artifacts/http
+          lscpu > research-artifacts/http/cpu.txt
+          docker image inspect --format '{{.Id}}' autoguard-perf:ci > research-artifacts/http/image-id.txt
+          docker exec autoguard-perf python -m pip freeze > research-artifacts/http/server-dependencies.txt
+          python -m pip freeze > research-artifacts/http/client-dependencies.txt
+          python -m scripts.benchmark_http_api \
+            --prediction-token-file "$work/prediction.token" \
+            --monitoring-token-file "$work/monitoring.token" \
+            --commit "$(git rev-parse HEAD)" \
+            --output research-artifacts/http/report.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: http-performance-evidence
+          path: research-artifacts/http/

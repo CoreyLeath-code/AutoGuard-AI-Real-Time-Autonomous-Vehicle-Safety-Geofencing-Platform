@@ -91,6 +91,10 @@ See [API security](docs/API_SECURITY.md) for opt-in protected mode, distinct pre
 
 See [cloud deployment](docs/CLOUD_DEPLOYMENT.md) for the private EKS and immutable ECR infrastructure contract, managed CPU nodes, Terraform mock plans and protected digest-pinned Helm deployment. The local Kubernetes CI workflow builds CPU images, checks live HPA metrics, exercises protected Helm upgrades and rollback, and retains evidence. No AWS resources are provisioned by CI; cloud-specific verification remains separate.
 
+## HTTP performance engineering
+
+See [HTTP performance](docs/HTTP_PERFORMANCE.md) for concurrent protected API load testing, measured successful throughput, p50/p95/p99 latency, process CPU/RSS and initial CI regression budgets. Results are generated from actual CI runs, not prefilled estimates or production capacity claims.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.
