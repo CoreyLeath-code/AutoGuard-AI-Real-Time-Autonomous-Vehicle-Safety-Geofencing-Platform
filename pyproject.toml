@@ -23,6 +23,7 @@ classifiers = [
 ]
 dependencies = [
   "fastapi>=0.110,<1",
+  "pydantic>=2.7,<3",
   "prometheus-client>=0.20,<1",
   "requests>=2.31,<3",
   "uvicorn[standard]>=0.29,<1",

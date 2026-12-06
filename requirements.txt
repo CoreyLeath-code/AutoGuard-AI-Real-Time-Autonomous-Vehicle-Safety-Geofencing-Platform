@@ -1,11 +1,12 @@
 # API / backend
 fastapi>=0.110.0
+pydantic>=2.7,<3
 uvicorn[standard]>=0.29.0
 grpcio>=1.62.0
 grpcio-tools>=1.62.0
 
 # Data & streaming
-kafka-python>=2.0.2
+kafka-python>=2.2.14,<4
 redis>=5.0.3
 snowflake-connector-python>=3.8.0
 pandas>=2.2.0

@@ -1,0 +1,43 @@
+name: Kafka integration
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  kafka-delivery:
+    name: Kafka delivery and quarantine
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install test and streaming dependencies
+        run: python -m pip install ".[test,streaming]"
+      - name: Start isolated Kafka broker
+        run: |
+          docker run -d --name autoguard-kafka -p 127.0.0.1:9092:9092 apache/kafka:3.9.1
+          for attempt in $(seq 1 45); do
+            if docker exec autoguard-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Verify real broker delivery
+        env:
+          AUTOGUARD_KAFKA_TEST_BOOTSTRAP: localhost:9092
+        run: PYTHONPATH=. pytest -q tests/integration/test_kafka_delivery.py
+      - name: Broker diagnostics
+        if: failure()
+        run: docker logs autoguard-kafka
+      - name: Remove isolated broker
+        if: always()
+        run: docker rm -f autoguard-kafka || true

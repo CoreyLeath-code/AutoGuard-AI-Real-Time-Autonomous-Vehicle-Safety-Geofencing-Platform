@@ -59,6 +59,10 @@ curl http://127.0.0.1:8000/metrics
 
 The `/predict` endpoint validates telemetry fields and evaluates the configured radius locally. It is not a vehicle-control interface.
 
+## Synthetic telemetry streaming
+
+See [the streaming guide](docs/telemetry-streaming.md) for the versioned Kafka schema, local SQLite replay journal, metadata-only rejection topic, and isolated broker test. These are simulation-only components, not vehicle-safety features.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.

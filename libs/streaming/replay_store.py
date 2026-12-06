@@ -7,6 +7,10 @@ from pathlib import Path
 from .events import TelemetryEvent
 
 
+class EventConflictError(ValueError):
+    """An event ID was reused with different content."""
+
+
 class ReplayStore:
     def __init__(self, path: str | Path):
         self.path = str(path)
@@ -32,5 +36,5 @@ class ReplayStore:
                 (str(event.event_id),),
             ).fetchone()
             if existing is None or existing[0] != payload:
-                raise ValueError("Conflicting telemetry event ID")
+                raise EventConflictError("Conflicting telemetry event ID")
             return False
