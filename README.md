@@ -63,6 +63,10 @@ The `/predict` endpoint validates telemetry fields and evaluates the configured 
 
 See [the streaming guide](docs/telemetry-streaming.md) for the versioned Kafka schema, local SQLite replay journal, metadata-only rejection topic, and isolated broker test. These are simulation-only components, not vehicle-safety features.
 
+## Reproducible AI research
+
+The CPU logistic regression experiment learns an artificial signal from seeded synthetic data and evaluates a separate holdout. See the [model card](docs/MODEL_CARD_SYNTHETIC_BASELINE.md) for commands, evidence and limitations. CI publishes measured evaluation artifacts; this does not validate driver fatigue, perception, or vehicle safety.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.
