@@ -4,62 +4,67 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Target environment (dev / staging / prod)"
+        description: "Configured GitHub environment with approved cluster access"
         required: true
-        default: "prod"
+        default: staging
         type: choice
-        options:
-          - dev
-          - staging
-          - prod
-      image_tag:
-        description: "Immutable GitHub Container Registry image tag to deploy"
+        options: [dev, staging, prod]
+      image_digest:
+        description: "Verified immutable API image digest (sha256:...)"
         required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Helm deploy - ${{ inputs.environment }}
+    name: Protected Helm deploy
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
-    permissions:
-      contents: read
-
+    timeout-minutes: 20
+    env:
+      IMAGE_DIGEST: ${{ inputs.image_digest }}
+      DIGEST_SECRET: ${{ vars.API_DIGEST_SECRET_NAME }}
+      EXPECTED_CONTEXT: ${{ vars.KUBE_CONTEXT }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup kubectl
-        uses: azure/setup-kubectl@v5
-
-      - name: Setup Helm
-        uses: azure/setup-helm@v5
-
-      - name: Configure kubeconfig
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate deployment inputs
         run: |
-          mkdir -p ~/.kube
-          echo "${{ secrets.KUBECONFIG }}" | base64 -d > ~/.kube/config
-          chmod 600 ~/.kube/config
-
-      - name: Ensure namespace exists
-        run: kubectl get namespace autoguard || kubectl create namespace autoguard
-
-      - name: Deploy Helm Chart
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$DIGEST_SECRET" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]]
+          test -n "$EXPECTED_CONTEXT"
+      - uses: azure/setup-kubectl@v5
+      - uses: azure/setup-helm@v5
+      - name: Configure scoped cluster access
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/kube"
+          printf '%s' "$KUBECONFIG_B64" | base64 -d > "$RUNNER_TEMP/kube/config"
+          test -s "$RUNNER_TEMP/kube/config"
+          echo "KUBECONFIG=$RUNNER_TEMP/kube/config" >> "$GITHUB_ENV"
+      - name: Verify target and existing credentials
+        run: |
+          test "$(kubectl config current-context)" = "$EXPECTED_CONTEXT"
+          kubectl get namespace autoguard
+          kubectl -n autoguard get secret "$DIGEST_SECRET" -o name
+      - name: Deploy immutable protected image
         run: |
           helm upgrade --install autoguard ./infra/helm/autoguard \
             --namespace autoguard \
-            --set image.tag="${{ inputs.image_tag }}" \
-            --set env.LOG_LEVEL=INFO \
-            --atomic \
-            --timeout 5m \
-            --wait
-
-      - name: Add Deploy Summary
+            --set-string "image.digest=$IMAGE_DIGEST" \
+            --set apiSecurity.protected=true \
+            --set-string "apiSecurity.digestSecretName=$DIGEST_SECRET" \
+            --atomic --timeout 5m --wait --history-max 10
+          kubectl -n autoguard rollout status deployment/autoguard --timeout=120s
+      - name: Remove cluster credentials
         if: always()
-        run: |
-          {
-            echo "## Deployment"
-            echo
-            echo "- Environment: ${{ inputs.environment }}"
-            echo "- Image tag: ${{ inputs.image_tag }}"
-            echo "- Namespace: autoguard"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: rm -f "$RUNNER_TEMP/kube/config"

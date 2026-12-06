@@ -1,0 +1,41 @@
+name: Cloud infrastructure contracts
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: Terraform mock plans and Helm deployment contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+          terraform_wrapper: false
+      - name: Validate infrastructure without AWS credentials
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test -no-color
+      - name: Check protected image rendering
+        run: |
+          helm lint infra/helm/autoguard
+          digest="sha256:$(printf '%064d' 0)"
+          helm template autoguard infra/helm/autoguard --set apiSecurity.protected=true --set apiSecurity.digestSecretName=synthetic-digests --set-string "image.digest=$digest" > /tmp/rendered.yaml
+          grep -Fq "@$digest" /tmp/rendered.yaml
+          grep -q 'automountServiceAccountToken: false' /tmp/rendered.yaml
+          grep -q 'kind: HorizontalPodAutoscaler' /tmp/rendered.yaml
+          if helm template autoguard infra/helm/autoguard --set-string image.digest=invalid > /tmp/invalid.yaml 2>&1; then exit 1; fi
+          grep -q 'image.digest must be a sha256 digest' /tmp/invalid.yaml

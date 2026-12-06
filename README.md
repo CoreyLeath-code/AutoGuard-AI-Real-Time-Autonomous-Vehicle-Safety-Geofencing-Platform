@@ -87,6 +87,10 @@ See [observability and SRE](docs/OBSERVABILITY_SRE.md) for bounded HTTP metrics,
 
 See [API security](docs/API_SECURITY.md) for opt-in protected mode, distinct prediction and monitoring credentials, per-process admission limits and regression tests. Default local mode is unauthenticated and must remain isolated. Request body limits, sanitized validation errors, mounted digest files and protected Helm configuration add defense in depth; protected mode is not a substitute for verified TLS or centralized identity management.
 
+## Cloud deployment
+
+See [cloud deployment](docs/CLOUD_DEPLOYMENT.md) for the private EKS and immutable ECR infrastructure contract, managed CPU nodes, Terraform mock plans and protected digest-pinned Helm deployment. No AWS resources are provisioned by CI; real cloud and rollout verification remain separate.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.

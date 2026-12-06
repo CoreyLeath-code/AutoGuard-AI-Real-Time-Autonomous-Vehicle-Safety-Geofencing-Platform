@@ -11,3 +11,7 @@
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{- if and .Values.image.digest (not (regexMatch "^sha256:[0-9a-f]{64}$" .Values.image.digest)) }}
+{{- fail "image.digest must be a sha256 digest" }}
+{{- end }}
