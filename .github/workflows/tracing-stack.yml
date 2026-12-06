@@ -1,0 +1,54 @@
+name: OpenTelemetry and local monitoring stack
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  tracing:
+    name: Trace propagation and live monitoring smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install ".[test,observability]"
+      - run: PYTHONPATH=. pytest -q tests/test_tracing_contract.py
+      - name: Start local stack
+        run: docker compose -f infra/monitoring/compose.yml up -d --build
+      - name: Check API, Prometheus scrape and Grafana provisioning
+        env:
+          AUTOGUARD_STACK_TEST: "1"
+        run: PYTHONPATH=. pytest -q tests/integration/test_observability_stack.py
+      - name: Check real collector receipt and correlated logs
+        run: |
+          for i in $(seq 1 30); do
+            docker compose -f infra/monitoring/compose.yml logs --no-color collector > collector.log
+            if grep -q '0123456789abcdef0123456789abcdef' collector.log && grep -q 'geofence.evaluate' collector.log && grep -q 'http.predict' collector.log; then
+              docker compose -f infra/monitoring/compose.yml logs --no-color api > api.log
+              grep 'request_finished' api.log | grep '0123456789abcdef0123456789abcdef'
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          mkdir -p research-artifacts
+          docker compose -f infra/monitoring/compose.yml logs --no-color > research-artifacts/monitoring.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: local-observability-evidence
+          path: research-artifacts/
+      - name: Stop local stack
+        if: always()
+        run: docker compose -f infra/monitoring/compose.yml down --volumes

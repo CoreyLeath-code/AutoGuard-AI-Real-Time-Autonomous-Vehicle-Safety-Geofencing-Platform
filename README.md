@@ -81,7 +81,7 @@ The optional [CUDA research backend](docs/CUDA_RESEARCH.md) adds a GPU radius ba
 
 ## API observability and SRE
 
-See [observability and SRE](docs/OBSERVABILITY_SRE.md) for bounded HTTP metrics, proposed availability and latency objectives, dashboard queries, operational rules and verification commands. Targets are not measured service guarantees; live monitoring deployment and distributed tracing remain follow-up work.
+See [observability and SRE](docs/OBSERVABILITY_SRE.md) for bounded HTTP metrics, proposed availability and latency objectives, dashboard queries, operational rules and verification commands. Targets are not measured service guarantees. The optional tracing and local monitoring stack includes OTLP HTTP export, trace-log correlation and dedicated integration checks; production deployment and durable tracing remain unverified.
 
 ## Installable package
 
