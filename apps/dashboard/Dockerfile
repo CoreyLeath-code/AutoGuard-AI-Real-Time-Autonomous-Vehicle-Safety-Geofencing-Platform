@@ -21,10 +21,13 @@ COPY libs/ libs/
 
 # The prebuilt runtime does not create environments or bootstrap pip.
 # Remove the actual unused ensurepip module and its embedded legacy wheels,
-# not just vulnerability metadata. Installed patched pip remains available.
-RUN python -m pip check \
+# and uninstall build tooling itself, not just its vulnerability metadata.
+# Check dependency consistency before removing the installer.
+RUN python -m pip uninstall -y setuptools wheel \
+    && python -m pip check \
+    && python -m pip uninstall -y pip \
     && python -c "import ensurepip, pathlib, shutil; shutil.rmtree(pathlib.Path(ensurepip.__file__).parent)" \
-    && python -c "import importlib.util; assert importlib.util.find_spec('ensurepip') is None"
+    && python -c "import importlib.util; assert all(importlib.util.find_spec(name) is None for name in ('ensurepip', 'setuptools', 'wheel', 'pip'))"
 # Run as a non-root user
 RUN useradd --uid 1000 --create-home appuser
 USER appuser

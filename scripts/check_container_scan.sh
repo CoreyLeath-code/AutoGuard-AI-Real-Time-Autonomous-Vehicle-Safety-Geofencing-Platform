@@ -9,7 +9,8 @@ jq -r '
   [.Results[] | .Target as $target | (.Vulnerabilities // [])[] |
    {target: $target, id: .VulnerabilityID, package: .PkgName,
     severity: .Severity, installed: .InstalledVersion,
-    fixed: (.FixedVersion // "")}] as $all |
+    fixed: (.FixedVersion // ""), path: (.PkgPath // ""),
+    layer: (.Layer.DiffID // "")}] as $all |
   "Total findings: \($all | length)",
   ($all | group_by(.severity)[] | "\(.[0].severity): \(length)"),
   "Release-blocking findings:",

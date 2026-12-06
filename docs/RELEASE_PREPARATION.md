@@ -88,9 +88,25 @@ The first remediation scan found that installed setuptools had upgraded to
 84.2.1, but a separate setuptools 70.3.0 entry (CVE-2025-47273) remained
 in both images. The bundled ensurepip bootstrap module is unnecessary
 for these prebuilt runtime images and is removed in full, including its
-embedded wheels, after installation; patched pip remains installed for
-runtime inventory. This disables pip bootstrapping and normal venv creation
-with pip inside the image; use a builder environment instead. Fresh scans
-must confirm the residual entry is gone. The initial API scan after updates
-reported 198 findings, 48 high (one fixable), with no critical findings;
-remaining vendor-unfixed high findings still require explicit review.
+embedded wheels, after installation. The subsequent API report still
+identified setuptools 70.3.0 as an SBOM-analyzed component, with no file
+path, while filesystem metadata identified installed setuptools 84.2.1.
+See [full scan artifact](https://github.com/CoreyLeath-code/AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform/actions/runs/47718594561/artifacts/16016423006).
+Remove the unused installer and build packages themselves (pip, setuptools
+and wheel) after application installation, check dependencies before
+removing pip, and verify that the modules cannot be imported. Do not edit
+SBOM contents or ignore the CVE. Runtime inventory uses importlib.metadata
+instead of pip freeze. These are prebuilt runtime images; use a builder
+environment for package installation or virtual environments. Fresh scans
+must confirm the residual entry is gone.
+
+The preceding API report recorded 198 findings: no critical, 48 high
+including one fixable setuptools entry and 47 vendor-unfixed entries
+representing 11 distinct high-severity CVEs. The latter affect util-linux,
+ncurses, SQLite, systemd, ACL and Perl. Nonroot runtime and the Helm
+capability restrictions reduce exposure but are not proof of
+non-exploitability; SQLite is used by research components. Do not process
+untrusted databases, grant elevated container privileges or expose this
+research system to untrusted networks. Reassess the exact fresh reports
+for both images and obtain explicit approval of remaining risk before
+publication. No vendor-unfixed issue has been suppressed or marked fixed.

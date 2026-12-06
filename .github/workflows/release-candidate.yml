@@ -53,6 +53,10 @@ jobs:
             curl -fsS --max-time 2 "http://127.0.0.1:$port_path"
           done
           test "$(docker exec candidate-api id -u)" = 1000
+          for container in candidate-api candidate-dashboard; do
+            docker exec "$container" python -c "from importlib.util import find_spec; assert all(find_spec(name) is None for name in ('pip', 'setuptools', 'wheel', 'ensurepip'))"
+            docker exec "$container" python -c 'from importlib.metadata import distributions; print("\n".join(sorted("{}=={}".format(d.metadata["Name"], d.version) for d in distributions())))' > "research-artifacts/release-candidate/$container-dependencies.txt"
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
