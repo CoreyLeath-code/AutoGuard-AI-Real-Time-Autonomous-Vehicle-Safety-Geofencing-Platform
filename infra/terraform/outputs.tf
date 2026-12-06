@@ -18,3 +18,8 @@ output "eks_cluster_ca_data" {
   value       = aws_eks_cluster.autoguard_cluster.certificate_authority[0].data
   sensitive   = true
 }
+
+output "eks_node_group_name" {
+  description = "Managed CPU worker node group"
+  value       = aws_eks_node_group.api.node_group_name
+}
