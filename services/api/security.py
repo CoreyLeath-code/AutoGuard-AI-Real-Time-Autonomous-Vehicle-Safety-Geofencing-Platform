@@ -9,6 +9,7 @@ import threading
 import time
 from collections.abc import Callable
 from typing import Annotated
+from pathlib import Path
 
 from fastapi import HTTPException, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -16,6 +17,23 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 bearer = HTTPBearer(auto_error=False)
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{43,128}")
 _DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+def read_digest(name: str) -> str:
+    value = os.getenv(name, "")
+    filename = os.getenv(f"{name}_FILE", "")
+    if not filename:
+        return value
+    if value:
+        raise ValueError("Configure only one digest source per role")
+    try:
+        with Path(filename).open("r", encoding="ascii") as stream:
+            value = stream.read(257)
+    except (OSError, UnicodeError):
+        raise ValueError("Credential digest file unreadable") from None
+    if len(value) > 256 or not _DIGEST.fullmatch(value.strip()):
+        raise ValueError("Invalid credential digest file")
+    return value.strip()
 
 
 class SecurityPolicy:
@@ -56,8 +74,8 @@ class SecurityPolicy:
     def from_environment(cls):
         return cls(
             os.getenv("AUTOGUARD_API_MODE", "local"),
-            os.getenv("AUTOGUARD_PREDICTION_KEY_SHA256", ""),
-            os.getenv("AUTOGUARD_MONITORING_KEY_SHA256", ""),
+            read_digest("AUTOGUARD_PREDICTION_KEY_SHA256"),
+            read_digest("AUTOGUARD_MONITORING_KEY_SHA256"),
             int(os.getenv("AUTOGUARD_PREDICTION_RPM", "60")),
         )
 
@@ -104,11 +122,18 @@ class SecurityPolicy:
             self._count += 1
 
 
+def active_policy(request: Request) -> SecurityPolicy:
+    policy = getattr(request.app.state, "security_policy", None)
+    if not isinstance(policy, SecurityPolicy):
+        raise HTTPException(status_code=503, detail="Security policy unavailable")
+    return policy
+
+
 def require_prediction(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
 ) -> None:
-    policy: SecurityPolicy = request.app.state.security_policy
+    policy = active_policy(request)
     policy.authorize(credentials.credentials if credentials else None, "prediction")
 
 
@@ -116,5 +141,5 @@ def require_monitoring(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
 ) -> None:
-    policy: SecurityPolicy = request.app.state.security_policy
+    policy = active_policy(request)
     policy.authorize(credentials.credentials if credentials else None, "monitoring")

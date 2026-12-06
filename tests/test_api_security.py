@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from starlette.datastructures import State
 
 from services.api.main import app
 from services.api.security import SecurityPolicy
@@ -14,6 +15,19 @@ from services.api.security import SecurityPolicy
 
 def digest(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+@pytest.fixture(autouse=True)
+def isolated_application_state(monkeypatch):
+    """Do not let startup/shutdown or Starlette state teardown leak across tests."""
+    state = State(
+        {
+            "security_policy": SecurityPolicy("local"),
+            "accepting_traffic": True,
+            "tracer_provider": None,
+        }
+    )
+    monkeypatch.setattr(app, "state", state)
 
 
 @pytest.fixture
@@ -24,8 +38,11 @@ def protected(monkeypatch):
     policy = SecurityPolicy(
         "protected", digest(prediction), digest(monitoring), 2, lambda: now[0]
     )
-    monkeypatch.setattr(app.state, "security_policy", policy, raising=False)
-    return TestClient(app), prediction, monitoring, now
+    monkeypatch.setattr(
+        SecurityPolicy, "from_environment", classmethod(lambda cls: policy)
+    )
+    with TestClient(app) as client:
+        yield client, prediction, monitoring, now
 
 
 def headers(token):
@@ -120,10 +137,6 @@ def test_protected_lifespan_and_credential_redaction(
     monkeypatch.setenv("AUTOGUARD_API_MODE", "protected")
     monkeypatch.setenv("AUTOGUARD_PREDICTION_KEY_SHA256", digest(prediction))
     monkeypatch.setenv("AUTOGUARD_MONITORING_KEY_SHA256", digest(monitoring))
-    monkeypatch.setattr(
-        app.state, "security_policy", SecurityPolicy("local"), raising=False
-    )
-    monkeypatch.setattr(app.state, "accepting_traffic", True, raising=False)
     with TestClient(app) as client:
         response = client.post(
             "/predict", json=telemetry_payload, headers=headers(prediction)
@@ -144,3 +157,10 @@ def test_protected_startup_rejects_missing_credentials(monkeypatch):
     with pytest.raises(ValueError, match="requires two"):
         with TestClient(app):
             pass
+
+
+def test_missing_policy_fails_closed(telemetry_payload):
+    del app.state.security_policy
+    client = TestClient(app)
+    assert client.post("/predict", json=telemetry_payload).status_code == 503
+    assert client.get("/metrics").status_code == 503

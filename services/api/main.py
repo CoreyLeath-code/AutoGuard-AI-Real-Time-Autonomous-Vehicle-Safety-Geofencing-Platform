@@ -5,10 +5,14 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.exception_handlers import request_validation_exception_handler
 
 from .config import settings
 from .geofence import check_geofence
+from .request_limits import PredictionBodyLimit
 from .security import SecurityPolicy, require_monitoring, require_prediction
 from .middleware import (
     GlobalExceptionMiddleware,
@@ -53,6 +57,7 @@ app.state.tracer_provider = None
 app.state.security_policy = SecurityPolicy.from_environment()
 
 # Register middleware (outermost first)
+app.add_middleware(PredictionBodyLimit)
 app.add_middleware(GlobalExceptionMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
 
@@ -65,10 +70,23 @@ _START_TIME = time.time()
 
 
 class TelemetryRequest(BaseModel):
-    lat: float = Field(..., ge=-90, le=90, description="Vehicle latitude")
-    lon: float = Field(..., ge=-180, le=180, description="Vehicle longitude")
-    speed: float = Field(0.0, ge=0, description="Vehicle speed in m/s")
-    vehicle_id: str = Field(..., min_length=1, description="Unique vehicle identifier")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    lat: float = Field(..., ge=-90, le=90, strict=True, description="Vehicle latitude")
+    lon: float = Field(
+        ..., ge=-180, le=180, strict=True, description="Vehicle longitude"
+    )
+    speed: float = Field(0.0, ge=0, strict=True, description="Vehicle speed in m/s")
+    vehicle_id: str = Field(
+        ..., min_length=1, max_length=128, description="Unique vehicle identifier"
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def sanitize_validation(request: Request, exc: RequestValidationError):
+    if request.method == "POST" and request.url.path == "/predict":
+        return JSONResponse(status_code=422, content={"detail": "Invalid telemetry"})
+    return await request_validation_exception_handler(request, exc)
 
 
 class PredictionResponse(BaseModel):
