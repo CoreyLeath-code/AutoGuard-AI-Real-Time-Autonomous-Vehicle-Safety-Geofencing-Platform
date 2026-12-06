@@ -58,7 +58,7 @@ jobs:
           mkdir -p research-artifacts/http
           lscpu > research-artifacts/http/cpu.txt
           docker image inspect --format '{{.Id}}' autoguard-perf:ci > research-artifacts/http/image-id.txt
-          docker exec autoguard-perf python -m pip freeze > research-artifacts/http/server-dependencies.txt
+          docker exec autoguard-perf python -c 'from importlib.metadata import distributions; print("\n".join(sorted("{}=={}".format(d.metadata["Name"], d.version) for d in distributions())))' > research-artifacts/http/server-dependencies.txt
           python -m pip freeze > research-artifacts/http/client-dependencies.txt
           python -m scripts.benchmark_http_api \
             --prediction-token-file "$work/prediction.token" \

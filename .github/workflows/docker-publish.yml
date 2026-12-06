@@ -34,8 +34,38 @@ jobs:
               raise SystemExit("Tag does not match package version")
           PY
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      - name: Build both release images locally
+        run: |
+          docker build --pull --no-cache -f Dockerfile -t autoguard-release:api .
+          docker build --pull --no-cache -f apps/dashboard/Dockerfile -t autoguard-release:dashboard .
+      - name: Scan exact API release image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: autoguard-release:api
+          scanners: vuln
+          format: json
+          output: trivy-api.json
+          exit-code: '0'
+          ignore-unfixed: false
+      - name: Scan exact dashboard release image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: autoguard-release:dashboard
+          scanners: vuln
+          format: json
+          output: trivy-dashboard.json
+          exit-code: '0'
+          ignore-unfixed: false
+      - name: Preserve complete release scan reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-container-security
+          path: trivy-*.json
+      - name: Enforce security policy before publishing either image
+        run: |
+          bash scripts/check_container_scan.sh trivy-api.json
+          bash scripts/check_container_scan.sh trivy-dashboard.json
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
@@ -44,25 +74,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and Push API image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-api:${{ github.ref_name }}
-          cache-from: type=gha,scope=autoguard-api
-          cache-to: type=gha,mode=max,scope=autoguard-api
-
-      - name: Build and Push Dashboard image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/dashboard/Dockerfile
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-dashboard:${{ github.ref_name }}
-          cache-from: type=gha,scope=autoguard-dashboard
-          cache-to: type=gha,mode=max,scope=autoguard-dashboard
+      - name: Publish the exact scanned images
+        run: |
+          set -euo pipefail
+          for image in api dashboard; do
+            target="$REGISTRY/$OWNER/autoguard-$image:$GITHUB_REF_NAME"
+            docker tag "autoguard-release:$image" "$target"
+            docker push "$target"
+          done
 
       - name: Add Publish Summary
         if: always()
@@ -72,5 +91,5 @@ jobs:
             echo
             echo "- API image: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-api:${{ github.ref_name }}"
             echo "- Dashboard image: ${{ env.REGISTRY }}/${{ env.OWNER }}/autoguard-dashboard:${{ github.ref_name }}"
-            echo "- Build cache: GitHub Actions cache via Buildx"
+            echo "- Both images scanned locally before registry publication"
           } >> "$GITHUB_STEP_SUMMARY"
