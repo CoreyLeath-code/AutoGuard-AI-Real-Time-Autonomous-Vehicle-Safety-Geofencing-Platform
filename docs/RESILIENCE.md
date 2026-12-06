@@ -36,7 +36,8 @@ synthetic requests. Confirm baseline success, kill the container,
 require at least eight failed requests during the outage, restart the
 same container, and require a tail of 20 successful completed requests
 within a 60-second recovery budget. A further stable post-recovery
-sample must be entirely successful. Record every attempt with its start
+sample must be entirely successful, including in-flight requests drained
+before the final assertion. Record every attempt with its start
 phase, completion timestamp, status and latency. The reported recovery
 time is time from the restart command to an observed successful tail,
 not a production RTO or SLA. The single-instance outage intentionally

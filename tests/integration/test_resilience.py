@@ -270,13 +270,16 @@ def test_api_container_failure_under_concurrent_traffic():
                 assert report["stable_recovery_seconds"] <= 60
                 phase = "post_recovery"
                 await wait_for(lambda: stable_successes("post_recovery"), 15)
-                assert all(
-                    row["ok"] for row in samples if row["phase"] == "post_recovery"
-                )
-                report["passed"] = True
             finally:
                 done.set()
                 await asyncio.gather(*workers)
+            # All started requests must have completed before success is decided.
+            post_recovery = [
+                row for row in samples if row["phase"] == "post_recovery"
+            ]
+            assert len(post_recovery) >= 20
+            assert all(row["ok"] for row in post_recovery)
+            report["passed"] = True
 
     try:
         asyncio.run(exercise())
