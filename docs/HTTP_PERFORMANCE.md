@@ -27,7 +27,9 @@ Initial absolute CI regression budgets, not achieved measurements:
 - At least 20 successful requests/s at concurrency 8 and 32.
 - Before/after process RSS at most 512 MiB.
 
-Failure causes a nonzero exit after writing the report. These deliberately
+Failure causes a nonzero exit after writing the report. If a process metrics
+scrape fails or the CPU counter resets during a stage, the report preserves
+request samples, marks unavailable measurements as null, and fails the gate. These deliberately
 broad smoke budgets are not production SLOs or a historical baseline.
 Hosted-runner contention, CPU model and client overhead can change results;
 collect repeated comparable measurements before tightening budgets or

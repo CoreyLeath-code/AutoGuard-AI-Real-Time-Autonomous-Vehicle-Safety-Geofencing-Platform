@@ -108,7 +108,13 @@ async def run_stage(
 ) -> dict[str, Any]:
     if not 1 <= concurrency <= 64 or not concurrency <= count <= 10000:
         raise ValueError("Invalid workload size")
-    before = await sample_process(client, monitoring)
+    async def snapshot():
+        try:
+            return await sample_process(client, monitoring)
+        except (httpx.HTTPError, ValueError):
+            return None
+
+    before = await snapshot()
 
     async def worker(index: int):
         return [
@@ -119,18 +125,26 @@ async def run_stage(
     started = time.perf_counter()
     batches = await asyncio.gather(*(worker(i) for i in range(concurrency)))
     elapsed = time.perf_counter() - started
-    after = await sample_process(client, monitoring)
-    cpu_delta = after["process_cpu_seconds_total"] - before["process_cpu_seconds_total"]
-    if cpu_delta < 0:
-        raise ValueError("Process CPU counter reset during stage")
+    after = await snapshot()
+    cpu_delta = None
+    if before is not None and after is not None:
+        delta = after["process_cpu_seconds_total"] - before["process_cpu_seconds_total"]
+        if delta >= 0:
+            cpu_delta = delta
     samples = [row for batch in batches for row in batch]
     return {
         "concurrency": concurrency,
         **summarize(samples, elapsed),
         "process_cpu_seconds_delta": cpu_delta,
-        "approximate_mean_cpu_cores": cpu_delta / elapsed,
-        "rss_before_bytes": before["process_resident_memory_bytes"],
-        "rss_after_bytes": after["process_resident_memory_bytes"],
+        "approximate_mean_cpu_cores": (
+            cpu_delta / elapsed if cpu_delta is not None else None
+        ),
+        "rss_before_bytes": (
+            before["process_resident_memory_bytes"] if before is not None else None
+        ),
+        "rss_after_bytes": (
+            after["process_resident_memory_bytes"] if after is not None else None
+        ),
         "samples": samples,
     }
 
@@ -144,7 +158,10 @@ def gate(stage: dict[str, Any]) -> list[str]:
         failures.append("p99 exceeds 1000 ms or is unavailable")
     if stage["concurrency"] >= 8 and stage["successful_per_second"] < 20:
         failures.append("Successful throughput below 20 requests/s")
-    if max(stage["rss_before_bytes"], stage["rss_after_bytes"]) > 512 * 1024**2:
+    rss = (stage["rss_before_bytes"], stage["rss_after_bytes"])
+    if None in rss or stage["process_cpu_seconds_delta"] is None:
+        failures.append("Process metrics unavailable or CPU counter reset")
+    elif max(rss) > 512 * 1024**2:
         failures.append("Sampled process RSS exceeds 512 MiB")
     return failures
 

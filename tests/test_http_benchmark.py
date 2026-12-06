@@ -68,6 +68,7 @@ def test_regression_gates():
         "success_latency_ms": {"p99": 50},
         "concurrency": 8,
         "successful_per_second": 100,
+        "process_cpu_seconds_delta": 1.0,
         "rss_before_bytes": 100,
         "rss_after_bytes": 200,
     }
@@ -109,3 +110,30 @@ def test_concurrent_stage_accounts_for_invalid_and_transport_responses():
     assert len(result["samples"]) == 12
     assert result["rss_after_bytes"] == 123456
     assert gate(result)
+
+
+@pytest.mark.parametrize("fail_at", [1, 2])
+def test_metrics_failure_preserves_request_samples(fail_at):
+    scrapes = 0
+
+    async def handler(request):
+        nonlocal scrapes
+        if request.url.path == "/metrics":
+            scrapes += 1
+            if scrapes == fail_at:
+                return httpx.Response(503)
+            return httpx.Response(200, text=METRICS)
+        raise httpx.ConnectError("synthetic outage")
+
+    async def exercise():
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler), base_url="http://127.0.0.1"
+        ) as client:
+            return await run_stage(client, 2, 4, "predict", "monitor")
+
+    result = asyncio.run(exercise())
+    assert result["attempts"] == 4
+    assert result["status_counts"] == {"transport_error": 4}
+    assert len(result["samples"]) == 4
+    assert result["process_cpu_seconds_delta"] is None
+    assert "Process metrics unavailable or CPU counter reset" in gate(result)
