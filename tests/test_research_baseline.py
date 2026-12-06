@@ -29,9 +29,7 @@ def test_reproducible_holdout_and_train_only_statistics():
 
 
 def test_metrics_known_confusion_matrix():
-    metrics = classification_metrics(
-        np.array([1, 1, 0, 0]), np.array([1, 0, 1, 0])
-    )
+    metrics = classification_metrics(np.array([1, 1, 0, 0]), np.array([1, 0, 1, 0]))
     assert metrics == {
         "tp": 1,
         "tn": 1,
