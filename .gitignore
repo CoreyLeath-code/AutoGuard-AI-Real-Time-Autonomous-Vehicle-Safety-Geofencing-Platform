@@ -72,3 +72,9 @@ infra/terraform/.terraform.lock.hcl
 # Logs
 *.log
 logs/
+
+# Synthetic telemetry journals
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm

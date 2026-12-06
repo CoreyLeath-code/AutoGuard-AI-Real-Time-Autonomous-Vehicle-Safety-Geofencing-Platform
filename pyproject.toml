@@ -29,6 +29,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+streaming = ["kafka-python>=2.2.14,<4"]
 test = [
   "coverage>=7.4,<8",
   "httpx>=0.27,<1",
@@ -43,7 +44,7 @@ full = [
   "grpcio>=1.62,<2",
   "grpcio-tools>=1.62,<2",
   "gymnasium>=0.29,<2",
-  "kafka-python>=2.0,<4",
+  "kafka-python>=2.2.14,<4",
   "numpy>=1.26,<3",
   "opencv-python-headless>=4.9,<6",
   "opentelemetry-api>=1.24,<2",

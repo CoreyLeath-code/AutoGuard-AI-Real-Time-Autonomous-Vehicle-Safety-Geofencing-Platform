@@ -8,7 +8,8 @@ omit =
     libs/monitoring/tracing.py
     libs/perception/*
     libs/simulation/*
-    libs/streaming/*
+    libs/streaming/kafka_producer.py
+    libs/streaming/kafka_consumer.py
     libs/models/fatigue_cnn.py
     libs/models/fatigue_lstm.py
     libs/models/transformer_perception.py
