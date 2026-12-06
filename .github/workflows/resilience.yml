@@ -1,0 +1,64 @@
+name: Local resilience and recovery experiments
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resilience:
+    name: Kafka interruption and protected API crash recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install ".[test,streaming]"
+      - name: Build local CPU image
+        run: docker build -f infra/monitoring/Dockerfile -t autoguard-resilience:ci .
+      - name: Run isolated failure experiments
+        env:
+          AUTOGUARD_RESILIENCE_TEST: "1"
+          AUTOGUARD_RESILIENCE_EVIDENCE: research-artifacts/resilience
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/resilience.XXXXXX")"
+          trap 'docker rm -f autoguard-resilience-api autoguard-resilience-kafka >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          python - "$work" <<'PY'
+          import hashlib
+          import pathlib
+          import secrets
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          for role in ("prediction", "monitoring"):
+              token = secrets.token_urlsafe(32)
+              (root / (role + ".token")).write_text(token)
+              (root / (role + ".digest")).write_text(hashlib.sha256(token.encode()).hexdigest())
+          PY
+          export AUTOGUARD_RESILIENCE_TOKEN_FILE="$work/prediction.token"
+          docker run -d --name autoguard-resilience-kafka --label autoguard.resilience=disposable-ci \
+            -p 127.0.0.1:9092:9092 apache/kafka:3.9.1
+          docker run -d --name autoguard-resilience-api --label autoguard.resilience=disposable-ci \
+            --cpus=2 --memory=1g -p 127.0.0.1:18082:8000 \
+            -e AUTOGUARD_API_MODE=protected -e AUTOGUARD_PREDICTION_RPM=100000 \
+            -e AUTOGUARD_PREDICTION_KEY_SHA256="$(cat "$work/prediction.digest")" \
+            -e AUTOGUARD_MONITORING_KEY_SHA256="$(cat "$work/monitoring.digest")" \
+            -e AUTOGUARD_TRACING=0 autoguard-resilience:ci
+          mkdir -p "$AUTOGUARD_RESILIENCE_EVIDENCE"
+          git rev-parse HEAD > "$AUTOGUARD_RESILIENCE_EVIDENCE/source-commit.txt"
+          PYTHONPATH=. pytest -q -s tests/integration/test_resilience.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: resilience-evidence
+          path: research-artifacts/resilience/

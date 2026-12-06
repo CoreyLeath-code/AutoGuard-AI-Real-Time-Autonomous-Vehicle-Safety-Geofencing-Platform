@@ -95,6 +95,10 @@ See [cloud deployment](docs/CLOUD_DEPLOYMENT.md) for the private EKS and immutab
 
 See [HTTP performance](docs/HTTP_PERFORMANCE.md) for concurrent protected API load testing, measured successful throughput, p50/p95/p99 latency, process CPU/RSS and initial CI regression budgets. Results are generated from actual CI runs, not prefilled estimates or production capacity claims.
 
+## Resilience engineering
+
+See [resilience experiments](docs/RESILIENCE.md) for controlled broker interruption, persistent replay and duplicate-event prevention, protected API crash/restart under concurrent traffic, measured recovery intervals and CI evidence. These are isolated single-instance experiments, not production high-availability or safety guarantees.
+
 ## Installable package
 
 The core distribution deliberately does **not** compile CUDA code or install Torch. This keeps the prototype package installable on ordinary CPU development hosts.

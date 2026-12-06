@@ -42,5 +42,4 @@ isolated Kafka broker; the Kafka integration workflow provisions one and runs it
 Set `AUTOGUARD_KAFKA_TEST_BOOTSTRAP=localhost:9092` to reproduce locally against
 an empty disposable broker. The test checks actual offset commits, duplicate
 persistence and quarantine metadata. It does not establish multi-host consistency,
-measured throughput, distributed exactly-once processing, or safety. Shared storage,
-bounded retention, broker outage/restart testing and API integration remain follow-ups.
+measured throughput, distributed exactly-once processing, or safety. The separate [resilience experiment](RESILIENCE.md) exercises broker outage/restart and durable replay. Shared storage, bounded retention and API integration remain follow-ups.
