@@ -52,5 +52,34 @@ The dedicated workflow compares repeated JSON reports in one environment and
 uploads the frame-by-frame classifications, counts, disagreement counts, seed,
 source revision and installed package inventory. No measured result is asserted
 before CI completes. Cross-environment floating-point differences are possible.
-Future work: independent geometry oracle, two-dimensional and correlated
-noise, simulator integration, network fault testing and a formal hazard analysis.
+Phase 4B adds the spatial campaign described below. Simulator integration,
+network fault testing and a formal hazard analysis remain future work.
+
+## Phase 4B — Spatial uncertainty and independent geometry
+
+The spatial campaign uses an independent unit-vector cross/dot product and
+atan2 central-angle calculation to compare with Haversine on a sphere with
+the same radius. Cases cover coincidence, quarter circumference, antipodes,
+antimeridian, near-polar points and short distances. This is an independent
+formula, not independent surveyed data or an ellipsoidal Earth reference.
+
+An eight-frame prescribed east/north path uses spherical destination
+coordinates. The noise generator samples disk-bounded innovations and
+forms the convex recurrence e[t] = 0.75 e[t-1] + 0.25 innovation[t].
+The 10 m bound is therefore preserved by the triangle inequality. The
+recurrence weight is not a measured GPS autocorrelation coefficient.
+The campaign compares actual spherical displacement against the assumed
+bound and reports definite classification disagreements against the vector
+reference. It injects dropped observations, future logical timestamps,
+duplicates and stale frames, then tests acceptance of a fresh frame.
+This remains a single-stream, logical-tick simulation, not a real receiver,
+a network emulator or a vehicle safety fallback.
+
+```bash
+PYTHONPATH=. pytest tests/test_spatial_verification.py
+python -m libs.simulation.spatial_verification --commit "$(git rev-parse HEAD)" --output research-artifacts/spatial.json
+```
+
+CI repeats the spatial campaign, compares JSON reports and uploads the
+results alongside the original meridian campaign. No numerical results
+are asserted until validation is complete.

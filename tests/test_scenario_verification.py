@@ -90,6 +90,8 @@ def test_faults_do_not_masquerade_as_valid_observations():
         {"latitude": "invalid"},
         {"longitude": math.nan},
         {"uncertainty_m": -1},
+        {"uncertainty_m": True},
+        {"uncertainty_m": "5"},
     ],
 )
 def test_invalid_frames_preserve_sequence(update):
