@@ -3,7 +3,7 @@ services:
   api:
     build:
       context: ../..
-      dockerfile: infra/monitoring/Dockerfile
+      dockerfile: Dockerfile
     environment:
       AUTOGUARD_TRACING: "1"
       AUTOGUARD_API_MODE: local

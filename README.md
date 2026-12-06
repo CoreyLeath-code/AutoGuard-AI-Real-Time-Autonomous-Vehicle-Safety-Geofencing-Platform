@@ -124,7 +124,7 @@ sha256sum dist/*
 
 The release workflow uploads the source distribution, universal wheel, checksum manifest, JUnit test result, coverage report, and GitHub build provenance attestation. Verify a downloaded artifact with the release `SHA256SUMS` file before use.
 
-Tag releases also publish the API and dashboard images to GitHub Container Registry as `ghcr.io/coreyleath-code/autoguard-api:<tag>` and `ghcr.io/coreyleath-code/autoguard-dashboard:<tag>`. These images are prototype development artifacts, not approved vehicle-deployment images.
+Tag release workflows also attempt to publish the API and dashboard images to GitHub Container Registry as `ghcr.io/coreyleath-code/autoguard-api:<tag>` and `ghcr.io/coreyleath-code/autoguard-dashboard:<tag>`. These images are prototype development artifacts, not approved vehicle-deployment images.
 
 ## Reproducibility and evidence
 
@@ -139,7 +139,7 @@ Release evidence is evidence for the tagged source and environment only; it is n
 
 The exact release gate, local-validation notes, verification procedure, and current limits are in [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md). The [verification scope](docs/VERIFICATION_SCOPE.md) defines claims that must remain `NOT IMPLEMENTED` until code and tests exist.
 
-The release-readiness assessment and remaining blockers are documented in [docs/AUDIT_2026-08-21.md](docs/AUDIT_2026-08-21.md).
+The historical release-readiness assessment is in [docs/AUDIT_2026-08-21.md](docs/AUDIT_2026-08-21.md). The current [v0.2.0 release preparation](docs/RELEASE_PREPARATION.md) records the completed roadmap, candidate checks and remaining blockers. Version metadata in main is not proof that a new tag has been published.
 
 `metrics.py` produces synthetic demonstration data (random samples, sleeps, and hard-coded values). It is not benchmark, quality, or safety evidence.
 

@@ -14,7 +14,7 @@ deployment:
 image:
   repository: ghcr.io/coreyleath-code/autoguard-api
   pullPolicy: IfNotPresent
-  tag: "v0.1.0"  # Local reference only; use a verified digest for deployment.
+  tag: "v0.2.0"  # Release candidate; requires a published image or local override.
   digest: ""
 
 serviceAccount:
