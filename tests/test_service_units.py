@@ -8,7 +8,6 @@ import sys
 from types import SimpleNamespace
 
 
-
 class _Response:
     def __init__(self, payload=None, exc: Exception | None = None):
         self.payload = payload
@@ -90,7 +89,9 @@ def test_redis_cache_serializes_keys_and_payloads(monkeypatch):
     same_payload_different_order = {"lat": 40.0, "lon": -83.0}
     response = {"geofence_valid": True}
 
-    assert redis_cache.cache_key(payload) == redis_cache.cache_key(same_payload_different_order)
+    assert redis_cache.cache_key(payload) == redis_cache.cache_key(
+        same_payload_different_order
+    )
     assert redis_cache.get_cached(payload) is None
 
     redis_cache.set_cache(payload, response)

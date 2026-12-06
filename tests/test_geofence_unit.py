@@ -79,7 +79,9 @@ def test_boundary_exactly_on_edge():
     point_lat = center_lat + 0.01
     radius = haversine(point_lat, center_lon, center_lat, center_lon)
     assert is_inside_geofence(point_lat, center_lon, center_lat, center_lon, radius)
-    assert not is_inside_geofence(point_lat, center_lon, center_lat, center_lon, radius - 0.01)
+    assert not is_inside_geofence(
+        point_lat, center_lon, center_lat, center_lon, radius - 0.01
+    )
 
 
 # ---------------------------------------------------------------------------
