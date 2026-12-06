@@ -49,9 +49,33 @@ Helm uses atomic upgrades, readiness waits, bounded history and rollout
 status checks. Ingress remains off unless deliberately configured with
 protected mode and TLS. No service account token is mounted for the API.
 The chart supports digest-pinned images and a default seccomp profile.
-Rollback is configured via Helm atomic behavior, not yet exercised live.
+Rollback is configured via Helm atomic behavior; the local rollout workflow exercises it independently of AWS.
 
-Phase 8B will build a local CPU image and validate an actual Kubernetes
-installation, rolling upgrade and failed-upgrade rollback, along with
-autoscaling prerequisites. No AWS provisioning, EKS verification, real
-traffic, production availability or vehicle safety is established here.
+## Phase 8B — Disposable Kubernetes rollout verification
+
+The Local Kubernetes rollout verification workflow builds two distinct
+local CPU image revisions from the same checked-out source, loads them
+into a disposable kind cluster and installs the protected Helm chart.
+The revisions differ in image labels, not application functionality.
+Synthetic credentials are generated on the runner; only their digests
+are mounted in the workload. The CI-specific values disable image pulls
+and ingress, and are not for real cloud deployments.
+
+The workflow checks ready replicas, ready service endpoints, protected
+API responses and live CPU/memory utilization in the HPA controller.
+It rolls from revision-one to revision-two, forces an absent-image
+upgrade to fail, verifies Helm atomic recovery to revision-two, and
+explicitly rolls back to revision-one. It uploads image IDs, HPA state,
+stage results, events and Helm history without exporting secrets.
+The cluster is deleted even after failure.
+
+Metrics-server uses an insecure kubelet TLS option only inside the
+disposable cluster. NetworkPolicy enforcement is not verified with kind's
+default CNI. Service port-forward smoke tests are taken after each rollout;
+they do not prove continuous availability, ingress routing or real
+load-balancer behavior. HPA receives actual utilization, but a load-driven
+scale-out and cluster autoscaler are not exercised. The CPU monitoring
+image is tested, not the separately published CUDA image. No AWS resources
+are created. Live EKS access, cloud TLS, verified network policy, production
+image promotion and GPU validation remain outstanding. CI must pass before
+claiming the local rollout experiment succeeded.

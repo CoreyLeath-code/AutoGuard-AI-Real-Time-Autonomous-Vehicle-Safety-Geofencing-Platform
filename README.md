@@ -89,7 +89,7 @@ See [API security](docs/API_SECURITY.md) for opt-in protected mode, distinct pre
 
 ## Cloud deployment
 
-See [cloud deployment](docs/CLOUD_DEPLOYMENT.md) for the private EKS and immutable ECR infrastructure contract, managed CPU nodes, Terraform mock plans and protected digest-pinned Helm deployment. No AWS resources are provisioned by CI; real cloud and rollout verification remain separate.
+See [cloud deployment](docs/CLOUD_DEPLOYMENT.md) for the private EKS and immutable ECR infrastructure contract, managed CPU nodes, Terraform mock plans and protected digest-pinned Helm deployment. The local Kubernetes CI workflow builds CPU images, checks live HPA metrics, exercises protected Helm upgrades and rollback, and retains evidence. No AWS resources are provisioned by CI; cloud-specific verification remains separate.
 
 ## Installable package
 

@@ -1,0 +1,16 @@
+# Synthetic local cluster only; never use this image policy for cloud promotion.
+replicaCount: 2
+image:
+  repository: autoguard-ci
+  tag: revision-one
+  pullPolicy: Never
+apiSecurity:
+  protected: true
+  digestSecretName: synthetic-digests
+  predictionRpm: 600
+ingress:
+  enabled: false
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 3
