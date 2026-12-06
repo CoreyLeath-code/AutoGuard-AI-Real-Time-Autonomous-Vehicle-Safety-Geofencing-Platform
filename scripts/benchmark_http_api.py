@@ -64,7 +64,9 @@ def process_metrics(text: str) -> dict[str, float]:
 
 
 async def sample_process(client: httpx.AsyncClient, token: str) -> dict[str, float]:
-    response = await client.get("/metrics", headers={"Authorization": f"Bearer {token}"})
+    response = await client.get(
+        "/metrics", headers={"Authorization": f"Bearer {token}"}
+    )
     response.raise_for_status()
     return process_metrics(response.text)
 
