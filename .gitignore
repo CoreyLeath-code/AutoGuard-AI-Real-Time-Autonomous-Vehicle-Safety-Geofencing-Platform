@@ -78,3 +78,6 @@ logs/
 *.sqlite3-journal
 *.sqlite3-wal
 *.sqlite3-shm
+
+# Generated synthetic model research evidence
+research-artifacts/

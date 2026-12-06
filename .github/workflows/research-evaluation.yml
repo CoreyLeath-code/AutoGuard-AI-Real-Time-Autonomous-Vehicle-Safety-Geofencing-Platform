@@ -1,0 +1,38 @@
+name: Synthetic model evaluation
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  research-evaluation:
+    name: Reproducible CPU model evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install research and test dependencies
+        run: python -m pip install ".[research,test]"
+      - name: Verify evaluation contract
+        run: PYTHONPATH=. pytest -q tests/test_research_baseline.py
+      - name: Train and evaluate independent holdout
+        run: |
+          commit=$(git rev-parse HEAD)
+          python -m scripts.train_research_baseline --commit "$commit" --output research-artifacts/evaluation.json
+          python -m scripts.train_research_baseline --commit "$commit" --output research-artifacts/repeat.json
+          cmp research-artifacts/evaluation.json research-artifacts/repeat.json
+          python -m pip freeze > research-artifacts/environment.txt
+      - name: Upload measured research evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: synthetic-model-evaluation
+          path: research-artifacts/
+          if-no-files-found: error
