@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   neural-research:
-    name: CNN and LSTM CPU training and checkpoint verification
+    name: CNN, LSTM and ViT CPU training and checkpoint verification
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,8 +29,8 @@ jobs:
       - name: Verify neural training contract
         run: |
           python -c "import torch"
-          PYTHONPATH=. pytest -q tests/test_neural_research.py
-      - name: Train both models and reproduce results
+          PYTHONPATH=. pytest -q tests/test_neural_research.py tests/test_transformer_perception.py
+      - name: Train all three models and reproduce results
         run: |
           commit=$(git rev-parse HEAD)
           python -m libs.models.neural_research --commit "$commit" --output research-artifacts/neural

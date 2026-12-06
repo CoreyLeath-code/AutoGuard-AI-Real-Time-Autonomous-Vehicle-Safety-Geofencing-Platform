@@ -29,7 +29,8 @@ def deterministic_cpu():
 
 
 @pytest.mark.parametrize(
-    "kind, shape", [("cnn", (16, 1, 28, 28)), ("lstm", (16, 8, 5))]
+    "kind, shape",
+    [("cnn", (16, 1, 28, 28)), ("lstm", (16, 8, 5)), ("vit", (16, 3, 32, 32))],
 )
 def test_dataset_contract(kind, shape):
     x, y = make_patterns(kind, 42, 16)
@@ -41,7 +42,7 @@ def test_dataset_contract(kind, shape):
     assert not np.array_equal(x, holdout)
 
 
-@pytest.mark.parametrize("kind", ["cnn", "lstm"])
+@pytest.mark.parametrize("kind", ["cnn", "lstm", "vit"])
 def test_training_reproducibility_and_checkpoint(tmp_path, kind):
     first = train_and_evaluate(kind, tmp_path / "first", "test-commit")
     second = train_and_evaluate(kind, tmp_path / "second", "test-commit")

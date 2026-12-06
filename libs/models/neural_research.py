@@ -14,6 +14,7 @@ from torch import nn
 from .fatigue_cnn import FatigueCNN
 from .fatigue_lstm import DriverFatigueLSTM
 from .research_baseline import classification_metrics, dataset_digest
+from .transformer_perception import TransformerPerception
 
 
 def make_patterns(kind: str, seed: int, count: int) -> tuple[np.ndarray, np.ndarray]:
@@ -29,6 +30,12 @@ def make_patterns(kind: str, seed: int, count: int) -> tuple[np.ndarray, np.ndar
                 features[i, 0, position : position + 3, 4:24] += 1.0
             else:
                 features[i, 0, 4:24, position : position + 3] += 1.0
+    elif kind == "vit":
+        features = rng.normal(0, 0.1, (count, 3, 32, 32)).astype(np.float32)
+        for i, label in enumerate(labels):
+            # Identical bright patches, different spatial positions.
+            column = 0 if label == 0 else 24
+            features[i, :, 8:16, column : column + 8] += 1.0
     elif kind == "lstm":
         features = rng.normal(0, 0.2, (count, 8, 5)).astype(np.float32)
         trend = np.linspace(-1.0, 1.0, 8, dtype=np.float32)
@@ -43,6 +50,16 @@ def build_model(kind: str) -> nn.Module:
         return FatigueCNN()
     if kind == "lstm":
         return DriverFatigueLSTM()
+    if kind == "vit":
+        return TransformerPerception(
+            emb_dim=32,
+            num_heads=4,
+            num_layers=1,
+            num_classes=2,
+            img_size=32,
+            patch_size=8,
+            dropout=0.0,
+        )
     raise ValueError("Unknown architecture")
 
 
@@ -112,7 +129,7 @@ def train_and_evaluate(
             for batch in torch.randperm(count, generator=generator).split(32):
                 optimizer.zero_grad()
                 values = model(train_x[batch])
-                if kind == "cnn":
+                if kind in ("cnn", "vit"):
                     loss = nn.functional.cross_entropy(values, train_y[batch])
                 else:
                     loss = nn.functional.binary_cross_entropy(
@@ -133,7 +150,7 @@ def train_and_evaluate(
             restored = reloaded(test_x)
         if not torch.equal(scores, restored):
             raise RuntimeError("Checkpoint reload changed predictions")
-    if kind == "cnn":
+    if kind in ("cnn", "vit"):
         predictions = scores.argmax(dim=1)
     else:
         predictions = (scores.squeeze(-1) >= 0.5).long()
@@ -192,7 +209,7 @@ def main() -> None:
     args = parser.parse_args()
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    for kind in ("cnn", "lstm"):
+    for kind in ("cnn", "lstm", "vit"):
         train_and_evaluate(kind, args.output, args.commit)
 
 
