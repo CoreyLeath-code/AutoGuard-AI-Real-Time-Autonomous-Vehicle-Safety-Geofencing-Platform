@@ -31,6 +31,7 @@ dependencies = [
 
 [project.optional-dependencies]
 research = ["numpy>=1.26,<3"]
+neural = ["numpy>=1.26,<3", "torch>=2.6,<3"]
 streaming = ["kafka-python>=2.2.14,<4"]
 test = [
   "coverage>=7.4,<8",
