@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796910592131,
+  "lastUpdate": 1796998840011,
   "repoUrl": "https://github.com/CoreyLeath-code/AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform",
   "entries": {
     "Benchmark": [
@@ -6235,6 +6235,49 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 5.282671006754612e-7",
             "extra": "mean: 2.1250226853791756 usec\nrounds: 28212"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Corey Leath",
+            "username": "CoreyLeath-code",
+            "email": "182694928+CoreyLeath-code@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "657c58670e1a6d07daabeb4def60977843b6ff84",
+          "message": "Merge pull request #65 from CoreyLeath-code/fix/release-container-vulnerabilities\n\nFix v0.2.0 container vulnerabilities and enforce release security gates",
+          "timestamp": "2026-12-06T23:58:42Z",
+          "url": "https://github.com/CoreyLeath-code/AutoGuard-AI-Real-Time-Autonomous-Vehicle-Safety-Geofencing-Platform/commit/657c58670e1a6d07daabeb4def60977843b6ff84"
+        },
+        "date": 1796998839779,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_geofence_benchmark.py::test_haversine_distance_benchmark",
+            "value": 680234.9039221632,
+            "unit": "iter/sec",
+            "range": "stddev: 4.30181694006884e-7",
+            "extra": "mean: 1.4700804005118007 usec\nrounds: 82089"
+          },
+          {
+            "name": "tests/benchmarks/test_geofence_benchmark.py::test_geofence_membership_benchmark",
+            "value": 611764.468168797,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000014198583049046919",
+            "extra": "mean: 1.634616019778517 usec\nrounds: 116605"
+          },
+          {
+            "name": "tests/benchmarks/test_geofence_benchmark.py::test_prediction_response_serialization_benchmark",
+            "value": 459703.0318064869,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000001255675658874228",
+            "extra": "mean: 2.175317391469701 usec\nrounds: 24966"
           }
         ]
       }
