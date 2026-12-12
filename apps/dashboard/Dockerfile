@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.13-slim
 # Refresh the Debian security packages even when the upstream image lags.
 # Upgrade packaging tools to the fixed-version floors identified by Trivy.
 RUN apt-get update \
